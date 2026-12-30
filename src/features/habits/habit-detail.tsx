@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Link, type Href } from 'expo-router';
-import { Pencil } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { ChevronRight, Flag, Pencil } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Character } from '@/characters/character';
 import type { CharacterKind } from '@/characters/types';
@@ -11,6 +11,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Pill } from '@/components/ui/pill';
 import { Screen } from '@/components/ui/screen';
 import { useUserId } from '@/features/auth/session';
+import { useChallenge } from '@/features/challenges/api';
 import { deviceTimezone } from '@/features/profile/api';
 import { addDays, formatDay, localDateIn, weekStart } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
@@ -119,6 +120,8 @@ export function HabitDetailView({ habitId, back }: HabitDetailViewProps) {
           {habit.archived_at ? <Pill label="Archived" tone="sun" /> : null}
         </View>
       ) : null}
+
+      {habit.challenge_id ? <ChallengeLink challengeId={habit.challenge_id} /> : null}
 
       <View style={styles.tiles}>
         <Tile
@@ -236,7 +239,55 @@ function Entry({ entry, habit, today }: { entry: Checkin; habit: HabitDetail; to
   );
 }
 
+/** Leads to the challenge a habit belongs to, for those who can see that challenge. */
+function ChallengeLink({ challengeId }: { challengeId: string }) {
+  const theme = useTheme();
+  const { data: challenge } = useChallenge(challengeId);
+  if (!challenge) return null;
+
+  return (
+    <Link
+      href={{
+        pathname: '/circles/[id]/challenges/[challengeId]',
+        params: { id: challenge.circle_id, challengeId },
+      }}
+      asChild>
+      <Pressable accessibilityRole="link" accessibilityLabel="Part of a challenge. Open it.">
+        {({ pressed }) => (
+          <View
+            style={[
+              styles.challenge,
+              {
+                opacity: pressed ? 0.7 : 1,
+                borderColor: theme.outline,
+                backgroundColor: theme.surfaceAlt,
+              },
+            ]}>
+            <Flag size={18} color={theme.text} strokeWidth={2.5} />
+            <AppText variant="bodyBold" style={styles.grow}>
+              Part of a challenge
+            </AppText>
+            <ChevronRight size={20} color={theme.text} strokeWidth={2.5} />
+          </View>
+        )}
+      </Pressable>
+    </Link>
+  );
+}
+
 const styles = StyleSheet.create({
+  challenge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    borderWidth: border.width,
+    borderRadius: radius.md,
+  },
+  grow: {
+    flex: 1,
+  },
   badge: {
     width: 60,
     height: 60,

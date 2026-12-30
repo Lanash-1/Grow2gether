@@ -17,6 +17,7 @@ export type InboxItem = Pick<
   | 'circle_id'
   | 'habit_id'
   | 'event_id'
+  | 'challenge_id'
 > & {
   /** Null for the app's own alerts, and for people no longer in a shared circle. */
   actor: Pick<Tables<'profiles'>, 'display_name' | 'character_kind' | 'character_color'> | null;
@@ -34,6 +35,7 @@ export function useInbox() {
         .from('notifications')
         .select(
           `id, type, title, body, created_at, read_at, actor_id, circle_id, habit_id, event_id,
+          challenge_id,
           actor:profiles!notifications_actor_id_fkey (display_name, character_kind, character_color),
           nudge:nudges (id, local_date, replied_at)`,
         )

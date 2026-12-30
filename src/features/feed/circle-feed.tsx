@@ -12,6 +12,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { describeTerms } from '@/features/challenges/board';
 import type { CircleWithMembers, MemberProfile } from '@/features/circles/api';
 import { goalFraction, goalProgressLabel } from '@/features/goals/progress';
 import { formatAmount } from '@/features/habits/schedule';
@@ -124,7 +125,7 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
   const [removing, setRemoving] = useState<FeedComment | null>(null);
 
   const name = actor?.display_name ?? 'Someone';
-  const { habit, checkin, goal } = event;
+  const { habit, checkin, goal, challenge } = event;
   const update = event.goal_update;
   const streak =
     typeof event.data === 'object' && event.data !== null && 'streak' in event.data
@@ -144,7 +145,9 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
   else if (achieved) action = ' achieved a goal 🎉';
   else if (event.kind === 'goal_progress') {
     action = update?.milestone ? ' ticked off a milestone' : ' made progress on a goal';
-  } else action = ' joined the circle 👋';
+  } else if (event.kind === 'challenge_created') action = ' started a challenge 🏁';
+  else if (event.kind === 'challenge_joined') action = ' joined a challenge';
+  else action = ' joined the circle 👋';
 
   // Where the goal stood at this event, not where it stands now.
   const steps =
@@ -321,6 +324,41 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
               />
             )}
           </View>
+        ) : null}
+
+        {challenge ? (
+          <Link
+            href={{
+              pathname: '/circles/[id]/challenges/[challengeId]',
+              params: { id: circle.id, challengeId: challenge.id },
+            }}
+            asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel={`Open ${challenge.title}`}>
+              {({ pressed }) => (
+                <View
+                  style={[
+                    styles.subject,
+                    {
+                      opacity: pressed ? 0.7 : 1,
+                      borderColor: theme.outline,
+                      backgroundColor: theme.surfaceAlt,
+                    },
+                  ]}>
+                  <Text style={styles.emoji} allowFontScaling={false}>
+                    {challenge.emoji}
+                  </Text>
+                  <View style={styles.subjectText}>
+                    <AppText variant="bodyBold" numberOfLines={2}>
+                      {challenge.title}
+                    </AppText>
+                    <AppText variant="small" soft numberOfLines={1}>
+                      {describeTerms(challenge)}
+                    </AppText>
+                  </View>
+                </View>
+              )}
+            </Pressable>
+          </Link>
         ) : null}
 
         {event.kind === 'checkin' && checkin?.note ? (

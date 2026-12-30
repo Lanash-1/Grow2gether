@@ -63,8 +63,13 @@ const FROM_CIRCLES: Group[] = [
   },
   {
     label: 'Milestones',
-    description: 'When someone in your circles reaches a streak milestone.',
+    description: 'When someone in your circles reaches a streak milestone or achieves a goal.',
     types: ['friend_milestone'],
+  },
+  {
+    label: 'Challenges',
+    description: 'When a challenge starts, and when you are the last one still to do today\'s.',
+    types: ['new_challenge', 'last_one_pending'],
   },
   {
     label: 'New members',

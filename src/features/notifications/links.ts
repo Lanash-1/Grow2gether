@@ -5,10 +5,12 @@ export type NotificationTarget = {
   type: string;
   circle_id: string | null;
   habit_id: string | null;
+  /** Known in the inbox; a push does not carry it. */
+  challenge_id?: string | null;
 };
 
 /** About the person's own open habits. */
-const OWN_HABITS = ['nudge', 'reminder', 'end_of_day', 'streak_at_risk'];
+const OWN_HABITS = ['nudge', 'reminder', 'end_of_day', 'streak_at_risk', 'last_one_pending'];
 
 /** About a post in a circle's feed. */
 const POSTS = ['reaction', 'comment', 'friend_milestone', 'member_joined'];
@@ -22,6 +24,14 @@ export function isAboutOwnHabits(type: string): boolean {
 export function linkFor(target: NotificationTarget): Href | null {
   // Today is where the person acts on their own habits.
   if (isAboutOwnHabits(target.type)) return '/';
+  if (target.type === 'new_challenge' && target.circle_id) {
+    return target.challenge_id
+      ? {
+          pathname: '/circles/[id]/challenges/[challengeId]',
+          params: { id: target.circle_id, challengeId: target.challenge_id },
+        }
+      : { pathname: '/circles/[id]', params: { id: target.circle_id, view: 'challenges' } };
+  }
   if (target.circle_id) {
     return POSTS.includes(target.type)
       ? { pathname: '/circles/[id]', params: { id: target.circle_id, view: 'feed' } }

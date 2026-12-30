@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { useUserId } from '@/features/auth/session';
+import { challengesKey } from '@/features/challenges/api';
 import { circlesKey, useCircles } from '@/features/circles/api';
 import { feedKey } from '@/features/feed/api';
 import { goalsKey } from '@/features/goals/api';
@@ -21,10 +22,14 @@ function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[]
     case 'circles':
       return [circlesKey];
     case 'habits':
-      return [habitsKey];
+      // Joining or leaving a challenge is a change to a habit.
+      return [habitsKey, challengesKey];
     case 'checkins':
-      // A check-in's note and photo are shown in the feed too.
-      return [habitsKey, feedKey];
+      // A check-in's note and photo are shown in the feed too, and a
+      // challenge's board is made of check-ins.
+      return [habitsKey, feedKey, challengesKey];
+    case 'challenges':
+      return [challengesKey];
     case 'goals':
       return [goalsKey];
     case 'feed':

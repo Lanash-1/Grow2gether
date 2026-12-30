@@ -16,10 +16,12 @@ export type ShareFieldProps = {
   what: string;
   /** What members of the chosen circles get to see. */
   shared: string;
+  /** Circles that stay chosen, such as the circle of a challenge the habit belongs to. */
+  locked?: readonly string[];
 };
 
 /** Picks which of the person's circles can see something of theirs. */
-export function ShareField({ value, onChange, what, shared }: ShareFieldProps) {
+export function ShareField({ value, onChange, what, shared, locked = [] }: ShareFieldProps) {
   const theme = useTheme();
   const { data: circles } = useCircles();
 
@@ -35,13 +37,16 @@ export function ShareField({ value, onChange, what, shared }: ShareFieldProps) {
     <>
       <View style={styles.circles}>
         {circles.map((circle) => {
-          const selected = value.includes(circle.id);
+          const fixed = locked.includes(circle.id);
+          const selected = fixed || value.includes(circle.id);
           return (
             <Pressable
               key={circle.id}
               accessibilityRole="checkbox"
               accessibilityLabel={`Share with ${circle.name}`}
-              accessibilityState={{ checked: selected }}
+              accessibilityState={{ checked: selected, disabled: fixed }}
+              disabled={fixed}
+              style={{ opacity: fixed ? 0.6 : 1 }}
               onPress={() =>
                 onChange(selected ? value.filter((id) => id !== circle.id) : [...value, circle.id])
               }>
@@ -72,7 +77,7 @@ export function ShareField({ value, onChange, what, shared }: ShareFieldProps) {
         })}
       </View>
       <AppText variant="small" soft>
-        {value.length === 0 ? `Private: only you see this ${what}.` : shared}
+        {value.length === 0 && locked.length === 0 ? `Private: only you see this ${what}.` : shared}
       </AppText>
     </>
   );

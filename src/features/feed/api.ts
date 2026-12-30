@@ -30,6 +30,22 @@ export type FeedEvent = Pick<
         milestone: { title: string } | null;
       })
     | null;
+  challenge: Pick<
+    Tables<'challenges'>,
+    | 'id'
+    | 'title'
+    | 'emoji'
+    | 'color'
+    | 'kind'
+    | 'target'
+    | 'unit'
+    | 'schedule_type'
+    | 'weekdays'
+    | 'times_per_week'
+    | 'start_date'
+    | 'end_date'
+    | 'ended_at'
+  > | null;
   reactions: FeedReaction[];
   comments: FeedComment[];
 };
@@ -53,6 +69,10 @@ export function useFeed(circleId: string) {
           checkin:checkins (id, local_date, value, note, photo_path, backfilled),
           goal:goals (id, title, emoji, color, kind, start_value, target_value, current_value, unit),
           goal_update:goal_updates (id, value, note, photo_path, milestone:goal_milestones (title)),
+          challenge:challenges (
+            id, title, emoji, color, kind, target, unit, schedule_type, weekdays, times_per_week,
+            start_date, end_date, ended_at
+          ),
           reactions (emoji, user_id),
           comments (id, body, created_at, user_id)`,
         )

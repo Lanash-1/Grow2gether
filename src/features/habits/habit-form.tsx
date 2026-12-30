@@ -1,5 +1,5 @@
 import { X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
@@ -49,17 +49,47 @@ export const NEW_HABIT: HabitInput = {
   circleIds: [],
 };
 
+/**
+ * The sections of the form: `identity` is the title, emoji and color; `terms`
+ * is how it is tracked and how often.
+ */
+export type HabitFormPart = 'identity' | 'terms' | 'reminders' | 'sharing';
+
+const ALL_PARTS: readonly HabitFormPart[] = ['identity', 'terms', 'reminders', 'sharing'];
+
 export type HabitFormProps = {
   initial?: HabitInput;
+  /** The sections to show; all of them unless given. What is hidden keeps its initial value. */
+  parts?: readonly HabitFormPart[];
+  /** What is being defined: a challenge is a habit a circle takes on together. */
+  what?: 'habit' | 'challenge';
+  /** Circles the habit stays shared with: the circle of the challenge it belongs to. */
+  lockedCircleIds?: readonly string[];
+  /** More fields, shown above the submit button. */
+  children?: ReactNode;
   submitLabel: string;
   busy?: boolean;
   error?: string | null;
   onSubmit: (input: HabitInput) => void;
 };
 
-/** Everything that defines a habit; used to create one and to edit one. */
-export function HabitForm({ initial = NEW_HABIT, submitLabel, busy, error, onSubmit }: HabitFormProps) {
+/**
+ * Everything that defines a habit; used to create one and to edit one. A
+ * challenge is defined with the same form, showing only some of its parts.
+ */
+export function HabitForm({
+  initial = NEW_HABIT,
+  parts = ALL_PARTS,
+  what = 'habit',
+  lockedCircleIds,
+  children,
+  submitLabel,
+  busy,
+  error,
+  onSubmit,
+}: HabitFormProps) {
   const theme = useTheme();
+  const shows = (part: HabitFormPart) => parts.includes(part);
 
   const [title, setTitle] = useState(initial.title);
   const [emoji, setEmoji] = useState(initial.emoji);
@@ -110,197 +140,222 @@ export function HabitForm({ initial = NEW_HABIT, submitLabel, busy, error, onSub
 
   return (
     <View style={styles.root}>
-      <TextField
-        label="What is the habit?"
-        placeholder="Read 20 pages, Drink water, Morning run..."
-        value={title}
-        onChangeText={setTitle}
-        maxLength={60}
-        autoCapitalize="sentences"
-        returnKeyType="done"
-      />
+      {shows('identity') ? (
+        <>
+          <TextField
+            label={what === 'challenge' ? 'What is the challenge?' : 'What is the habit?'}
+            placeholder={
+              what === 'challenge'
+                ? '10k steps, No sugar, Read 20 pages...'
+                : 'Read 20 pages, Drink water, Morning run...'
+            }
+            value={title}
+            onChangeText={setTitle}
+            maxLength={60}
+            autoCapitalize="sentences"
+            returnKeyType="done"
+          />
 
-      <View style={styles.group}>
-        <AppText variant="label">Emoji</AppText>
-        <EmojiPicker options={EMOJI} value={emoji} onChange={setEmoji} />
-      </View>
-
-      <View style={styles.group}>
-        <AppText variant="label">Color</AppText>
-        <ColorSwatches value={color} onChange={setColor} />
-      </View>
-
-      <View style={styles.group}>
-        <AppText variant="label">How do you track it?</AppText>
-        <Segmented
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: 'check', label: 'Done or not' },
-            { value: 'count', label: 'Count an amount' },
-          ]}
-        />
-        {kind === 'count' ? (
-          <View style={styles.pair}>
-            <View style={styles.pairItem}>
-              <TextField
-                label="Daily target"
-                placeholder="e.g. 8"
-                value={target}
-                onChangeText={setTarget}
-                keyboardType="decimal-pad"
-                maxLength={8}
-                error={target && !targetValid ? 'Enter a number above zero.' : undefined}
-              />
-            </View>
-            <View style={styles.pairItem}>
-              <TextField
-                label="Unit"
-                placeholder="e.g. glasses"
-                value={unit}
-                onChangeText={setUnit}
-                maxLength={16}
-                autoCapitalize="none"
-              />
-            </View>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={styles.group}>
-        <AppText variant="label">How often?</AppText>
-        <Segmented
-          value={scheduleType}
-          onChange={setScheduleType}
-          tone="sky"
-          options={[
-            { value: 'daily', label: 'Every day' },
-            { value: 'weekdays', label: 'Set days' },
-            { value: 'weekly', label: 'Per week' },
-          ]}
-        />
-        {scheduleType === 'weekdays' ? (
-          <>
-            <View style={styles.wrap}>
-              {[1, 2, 3, 4, 5, 6, 7].map((day) => (
-                <Chip
-                  key={day}
-                  label={weekdayName(day)}
-                  accessibilityLabel={WEEKDAY_FULL[day - 1]}
-                  tone="sky"
-                  selected={weekdays.includes(day)}
-                  onPress={() => setWeekdays(toggle(weekdays, day))}
-                />
-              ))}
-            </View>
-            {!scheduleValid ? (
-              <AppText variant="small" color={palette.coralDeep}>
-                Pick at least one day.
-              </AppText>
-            ) : null}
-          </>
-        ) : null}
-        {scheduleType === 'weekly' ? (
           <View style={styles.group}>
-            <Stepper
-              label="times per week"
-              value={timesPerWeek}
-              min={1}
-              max={6}
-              onChange={setTimesPerWeek}
-              display={describeSchedule({
-                schedule_type: 'weekly',
-                weekdays: null,
-                times_per_week: timesPerWeek,
-                start_date: '',
-                archived_at: null,
-              })}
-            />
-            <AppText variant="small" soft center>
-              Any days you like. The week runs Monday to Sunday.
-            </AppText>
+            <AppText variant="label">Emoji</AppText>
+            <EmojiPicker options={EMOJI} value={emoji} onChange={setEmoji} />
           </View>
-        ) : null}
-      </View>
 
-      <View style={styles.group}>
-        <AppText variant="label">Reminders</AppText>
-        {reminders.length > 0 ? (
-          <View style={styles.wrap}>
-            {reminders.map((time) => (
-              <Pressable
-                key={time}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove the ${time} reminder`}
-                onPress={() => setReminders(reminders.filter((other) => other !== time))}
-                style={[
-                  styles.reminder,
-                  { backgroundColor: palette.sun, borderColor: theme.outline },
-                ]}>
-                <AppText variant="label" color={theme.onAccent}>
-                  {time}
-                </AppText>
-                <X size={16} color={theme.onAccent} strokeWidth={3} />
-              </Pressable>
-            ))}
+          <View style={styles.group}>
+            <AppText variant="label">Color</AppText>
+            <ColorSwatches value={color} onChange={setColor} />
           </View>
-        ) : (
-          <AppText variant="small" soft>
-            No reminders. Add a time and we will nudge you if the habit is still open.
-          </AppText>
-        )}
-        {canAddReminder ? (
-          <>
-            <View style={styles.wrap}>
-              {REMINDER_PRESETS.filter((preset) => !reminders.includes(preset.time)).map((preset) => (
-                <Chip
-                  key={preset.time}
-                  label={`${preset.label} ${preset.time}`}
-                  tone="sun"
-                  selected={false}
-                  onPress={() => addReminder(preset.time)}
+        </>
+      ) : null}
+
+      {shows('terms') ? (
+        <>
+          <View style={styles.group}>
+            <AppText variant="label">
+              {what === 'challenge' ? 'How is it tracked?' : 'How do you track it?'}
+            </AppText>
+            <Segmented
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: 'check', label: 'Done or not' },
+                { value: 'count', label: 'Count an amount' },
+              ]}
+            />
+            {kind === 'count' ? (
+              <View style={styles.pair}>
+                <View style={styles.pairItem}>
+                  <TextField
+                    label="Daily target"
+                    placeholder="e.g. 8"
+                    value={target}
+                    onChangeText={setTarget}
+                    keyboardType="decimal-pad"
+                    maxLength={8}
+                    error={target && !targetValid ? 'Enter a number above zero.' : undefined}
+                  />
+                </View>
+                <View style={styles.pairItem}>
+                  <TextField
+                    label="Unit"
+                    placeholder="e.g. glasses"
+                    value={unit}
+                    onChangeText={setUnit}
+                    maxLength={16}
+                    autoCapitalize="none"
+                  />
+                </View>
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.group}>
+            <AppText variant="label">How often?</AppText>
+            <Segmented
+              value={scheduleType}
+              onChange={setScheduleType}
+              tone="sky"
+              options={[
+                { value: 'daily', label: 'Every day' },
+                { value: 'weekdays', label: 'Set days' },
+                { value: 'weekly', label: 'Per week' },
+              ]}
+            />
+            {scheduleType === 'weekdays' ? (
+              <>
+                <View style={styles.wrap}>
+                  {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                    <Chip
+                      key={day}
+                      label={weekdayName(day)}
+                      accessibilityLabel={WEEKDAY_FULL[day - 1]}
+                      tone="sky"
+                      selected={weekdays.includes(day)}
+                      onPress={() => setWeekdays(toggle(weekdays, day))}
+                    />
+                  ))}
+                </View>
+                {!scheduleValid ? (
+                  <AppText variant="small" color={palette.coralDeep}>
+                    Pick at least one day.
+                  </AppText>
+                ) : null}
+              </>
+            ) : null}
+            {scheduleType === 'weekly' ? (
+              <View style={styles.group}>
+                <Stepper
+                  label="times per week"
+                  value={timesPerWeek}
+                  min={1}
+                  max={6}
+                  onChange={setTimesPerWeek}
+                  display={describeSchedule({
+                    schedule_type: 'weekly',
+                    weekdays: null,
+                    times_per_week: timesPerWeek,
+                    start_date: '',
+                    archived_at: null,
+                  })}
                 />
+                <AppText variant="small" soft center>
+                  Any days you like. The week runs Monday to Sunday.
+                </AppText>
+              </View>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+
+      {shows('reminders') ? (
+        <View style={styles.group}>
+          <AppText variant="label">Reminders</AppText>
+          {reminders.length > 0 ? (
+            <View style={styles.wrap}>
+              {reminders.map((time) => (
+                <Pressable
+                  key={time}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove the ${time} reminder`}
+                  onPress={() => setReminders(reminders.filter((other) => other !== time))}
+                  style={[
+                    styles.reminder,
+                    { backgroundColor: palette.sun, borderColor: theme.outline },
+                  ]}>
+                  <AppText variant="label" color={theme.onAccent}>
+                    {time}
+                  </AppText>
+                  <X size={16} color={theme.onAccent} strokeWidth={3} />
+                </Pressable>
               ))}
             </View>
-            <View style={styles.customTime}>
-              <View style={styles.pairItem}>
-                <TextField
-                  label="Another time"
-                  placeholder="e.g. 06:45"
-                  value={customTime}
-                  onChangeText={setCustomTime}
-                  keyboardType="numbers-and-punctuation"
-                  maxLength={5}
-                  hint="24-hour clock, such as 06:45 or 19:30."
-                  error={customTime && !parsedCustom ? 'Use hours and minutes, like 19:30.' : undefined}
-                />
+          ) : (
+            <AppText variant="small" soft>
+              No reminders. Add a time and we will nudge you if the habit is still open.
+            </AppText>
+          )}
+          {canAddReminder ? (
+            <>
+              <View style={styles.wrap}>
+                {REMINDER_PRESETS.filter((preset) => !reminders.includes(preset.time)).map(
+                  (preset) => (
+                    <Chip
+                      key={preset.time}
+                      label={`${preset.label} ${preset.time}`}
+                      tone="sun"
+                      selected={false}
+                      onPress={() => addReminder(preset.time)}
+                    />
+                  ),
+                )}
               </View>
-              <View style={styles.customTimeButton}>
-                <Button
-                  label="Add"
-                  tone="sun"
-                  disabled={!parsedCustom}
-                  onPress={() => {
-                    if (!parsedCustom) return;
-                    addReminder(parsedCustom);
-                    setCustomTime('');
-                  }}
-                />
+              <View style={styles.customTime}>
+                <View style={styles.pairItem}>
+                  <TextField
+                    label="Another time"
+                    placeholder="e.g. 06:45"
+                    value={customTime}
+                    onChangeText={setCustomTime}
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={5}
+                    hint="24-hour clock, such as 06:45 or 19:30."
+                    error={
+                      customTime && !parsedCustom ? 'Use hours and minutes, like 19:30.' : undefined
+                    }
+                  />
+                </View>
+                <View style={styles.customTimeButton}>
+                  <Button
+                    label="Add"
+                    tone="sun"
+                    disabled={!parsedCustom}
+                    onPress={() => {
+                      if (!parsedCustom) return;
+                      addReminder(parsedCustom);
+                      setCustomTime('');
+                    }}
+                  />
+                </View>
               </View>
-            </View>
-          </>
-        ) : null}
-      </View>
+            </>
+          ) : null}
+        </View>
+      ) : null}
 
-      <View style={styles.group}>
-        <AppText variant="label">Who can see it?</AppText>
-        <ShareField
-          value={circleIds}
-          onChange={setCircleIds}
-          what="habit"
-          shared="Members of the chosen circles see this habit, its check-ins, notes and photos."
-        />
-      </View>
+      {shows('sharing') ? (
+        <View style={styles.group}>
+          <AppText variant="label">Who can see it?</AppText>
+          <ShareField
+            value={circleIds}
+            onChange={setCircleIds}
+            what="habit"
+            shared="Members of the chosen circles see this habit, its check-ins, notes and photos."
+            locked={lockedCircleIds}
+          />
+        </View>
+      ) : null}
+
+      {children}
 
       {error ? (
         <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">

@@ -39,6 +39,82 @@ export type Database = {
   }
   public: {
     Tables: {
+      challenges: {
+        Row: {
+          circle_id: string
+          color: string
+          created_at: string
+          created_by: string | null
+          emoji: string
+          end_date: string | null
+          ended_at: string | null
+          id: string
+          kind: string
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          circle_id: string
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          emoji?: string
+          end_date?: string | null
+          ended_at?: string | null
+          id?: string
+          kind?: string
+          schedule_type?: string
+          start_date: string
+          target?: number | null
+          times_per_week?: number | null
+          title: string
+          unit?: string | null
+          updated_at?: string
+          weekdays?: number[] | null
+        }
+        Update: {
+          circle_id?: string
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          emoji?: string
+          end_date?: string | null
+          ended_at?: string | null
+          id?: string
+          kind?: string
+          schedule_type?: string
+          start_date?: string
+          target?: number | null
+          times_per_week?: number | null
+          title?: string
+          unit?: string | null
+          updated_at?: string
+          weekdays?: number[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenges_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenges_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkins: {
         Row: {
           backfilled: boolean
@@ -246,6 +322,7 @@ export type Database = {
       feed_events: {
         Row: {
           actor_id: string
+          challenge_id: string | null
           checkin_id: string | null
           circle_id: string
           created_at: string
@@ -259,6 +336,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actor_id: string
+          challenge_id?: string | null
           checkin_id?: string | null
           circle_id: string
           created_at?: string
@@ -271,6 +349,7 @@ export type Database = {
         }
         Update: {
           actor_id?: string
+          challenge_id?: string | null
           checkin_id?: string | null
           circle_id?: string
           created_at?: string
@@ -287,6 +366,13 @@ export type Database = {
             columns: ["actor_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_events_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
             referencedColumns: ["id"]
           },
           {
@@ -594,6 +680,7 @@ export type Database = {
       habits: {
         Row: {
           archived_at: string | null
+          challenge_id: string | null
           color: string
           created_at: string
           emoji: string
@@ -613,6 +700,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          challenge_id?: string | null
           color?: string
           created_at?: string
           emoji?: string
@@ -631,6 +719,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          challenge_id?: string | null
           color?: string
           created_at?: string
           emoji?: string
@@ -649,6 +738,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "habits_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "habits_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
@@ -661,6 +757,7 @@ export type Database = {
         Row: {
           actor_id: string | null
           body: string
+          challenge_id: string | null
           circle_id: string | null
           created_at: string
           event_id: string | null
@@ -680,6 +777,7 @@ export type Database = {
         Insert: {
           actor_id?: string | null
           body: string
+          challenge_id?: string | null
           circle_id?: string | null
           created_at?: string
           event_id?: string | null
@@ -698,6 +796,7 @@ export type Database = {
         Update: {
           actor_id?: string | null
           body?: string
+          challenge_id?: string | null
           circle_id?: string | null
           created_at?: string
           event_id?: string | null
@@ -719,6 +818,13 @@ export type Database = {
             columns: ["actor_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
             referencedColumns: ["id"]
           },
           {
@@ -1046,6 +1152,47 @@ export type Database = {
           type: string
         }[]
       }
+      create_challenge: {
+        Args: {
+          p_circle_id: string
+          p_color: string
+          p_emoji: string
+          p_end_date: string
+          p_kind: string
+          p_schedule_type: string
+          p_start_date: string
+          p_target: number
+          p_times_per_week: number
+          p_title: string
+          p_unit: string
+          p_weekdays: number[]
+        }
+        Returns: {
+          circle_id: string
+          color: string
+          created_at: string
+          created_by: string | null
+          emoji: string
+          end_date: string | null
+          ended_at: string | null
+          id: string
+          kind: string
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "challenges"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_circle: {
         Args: { p_color?: string; p_emoji?: string; p_name: string }
         Returns: {
@@ -1119,6 +1266,7 @@ export type Database = {
         }
         Returns: {
           archived_at: string | null
+          challenge_id: string | null
           color: string
           created_at: string
           emoji: string
@@ -1142,6 +1290,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_challenge: { Args: { p_challenge_id: string }; Returns: undefined }
       delete_circle: { Args: { p_circle_id: string }; Returns: undefined }
       delete_comment: { Args: { p_comment_id: string }; Returns: undefined }
       delete_goal: { Args: { p_goal_id: string }; Returns: undefined }
@@ -1171,9 +1320,65 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      end_challenge: {
+        Args: { p_challenge_id: string }
+        Returns: {
+          circle_id: string
+          color: string
+          created_at: string
+          created_by: string | null
+          emoji: string
+          end_date: string | null
+          ended_at: string | null
+          id: string
+          kind: string
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "challenges"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       finish_pushes: {
         Args: { p_dead_token_ids?: string[]; p_results: Json }
         Returns: undefined
+      }
+      join_challenge: {
+        Args: { p_challenge_id: string; p_reminder_times?: string[] }
+        Returns: {
+          archived_at: string | null
+          challenge_id: string | null
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          reminder_times: string[]
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "habits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       join_circle: {
         Args: { p_code: string }
@@ -1195,6 +1400,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      leave_challenge: { Args: { p_challenge_id: string }; Returns: undefined }
       leave_circle: { Args: { p_circle_id: string }; Returns: undefined }
       log_goal_progress: {
         Args: {
@@ -1325,6 +1531,7 @@ export type Database = {
         Args: { p_archived: boolean; p_habit_id: string }
         Returns: {
           archived_at: string | null
+          challenge_id: string | null
           color: string
           created_at: string
           emoji: string
@@ -1392,6 +1599,40 @@ export type Database = {
         Returns: undefined
       }
       unregister_push_token: { Args: { p_token: string }; Returns: undefined }
+      update_challenge: {
+        Args: {
+          p_challenge_id: string
+          p_color: string
+          p_emoji: string
+          p_end_date: string
+          p_title: string
+        }
+        Returns: {
+          circle_id: string
+          color: string
+          created_at: string
+          created_by: string | null
+          emoji: string
+          end_date: string | null
+          ended_at: string | null
+          id: string
+          kind: string
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "challenges"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       update_circle: {
         Args: {
           p_circle_id: string
@@ -1471,6 +1712,7 @@ export type Database = {
         }
         Returns: {
           archived_at: string | null
+          challenge_id: string | null
           color: string
           created_at: string
           emoji: string

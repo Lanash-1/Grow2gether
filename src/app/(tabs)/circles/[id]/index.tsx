@@ -13,8 +13,9 @@ import { Dialog } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { Pill } from '@/components/ui/pill';
 import { Screen } from '@/components/ui/screen';
-import { Segmented } from '@/components/ui/segmented';
+import { TabStrip } from '@/components/ui/tab-strip';
 import { useUserId } from '@/features/auth/session';
+import { ChallengeList } from '@/features/challenges/challenge-list';
 import {
   useCircle,
   useRemoveMember,
@@ -37,19 +38,38 @@ const MAX_MEMBERS = 12;
 
 type Pending = { action: 'remove' | 'transfer'; member: CircleMember };
 
+const VIEWS = [
+  { value: 'board', label: 'Today' },
+  { value: 'feed', label: 'Feed' },
+  { value: 'challenges', label: 'Challenges' },
+  { value: 'members', label: 'Members' },
+] as const;
+
+type CircleView = (typeof VIEWS)[number]['value'];
+
+/** The view a link asks for, such as `view=feed` from a notification about a post. */
+function viewNamed(name: string | undefined): CircleView | undefined {
+  return VIEWS.find((view) => view.value === name)?.value;
+}
+
 export default function CircleScreen() {
   const theme = useTheme();
   // `view=feed` opens on the feed: where a notification about a post leads.
-  const { id, view: opening } = useLocalSearchParams<{ id: string; view?: string }>();
+  const { id, view: asked } = useLocalSearchParams<{ id: string; view?: string }>();
+  const opening = viewNamed(asked);
   const userId = useUserId();
   const { circle, isPending } = useCircle(id);
 
   const removeMember = useRemoveMember();
   const transferOwnership = useTransferOwnership();
   const shared = useSharedHabits(useToday(deviceTimezone()));
-  const [view, setView] = useState<'board' | 'feed' | 'members'>(
-    opening === 'feed' ? 'feed' : 'board',
-  );
+  const [view, setView] = useState<CircleView>(opening ?? 'board');
+  // A link can name a view while the screen is already open.
+  const [followed, setFollowed] = useState(opening);
+  if (opening !== followed) {
+    setFollowed(opening);
+    if (opening) setView(opening);
+  }
   const [menuFor, setMenuFor] = useState<CircleMember | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -112,16 +132,7 @@ export default function CircleScreen() {
         </Card>
       ) : null}
 
-      <Segmented
-        value={view}
-        onChange={setView}
-        tone="sky"
-        options={[
-          { value: 'board', label: 'Today' },
-          { value: 'feed', label: 'Feed' },
-          { value: 'members', label: 'Members' },
-        ]}
-      />
+      <TabStrip value={view} onChange={setView} tone="sky" options={VIEWS} />
 
       {view === 'board' ? (
         shared.isError ? (
@@ -138,6 +149,8 @@ export default function CircleScreen() {
         ) : null
       ) : view === 'feed' ? (
         <CircleFeed circle={circle} userId={userId} />
+      ) : view === 'challenges' ? (
+        <ChallengeList circle={circle} habits={shared.data ?? []} userId={userId} />
       ) : (
         <Card>
           <View style={styles.members}>

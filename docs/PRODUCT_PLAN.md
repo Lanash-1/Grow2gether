@@ -89,10 +89,15 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 - A goal's own page is for its owner. Circle mates follow it in the feed; the friend profile (stage 11) will list a friend's shared goals.
 
 ### 3.5 Challenges
-- Any member creates one in a circle; others join with one tap.
-- The definition is locked for participants; each sets their own reminder time.
-- Board: members by days grid, each member's completion rate, and a group streak (days on which every participant completed).
-- Optional start and end dates.
+- Any member creates one in a circle and takes part from the start; others join with one tap. A circle runs at most ten at a time.
+- Joining gives the person a habit of their own with the challenge's definition, shared with that circle. It shows on Today and takes check-ins, notes, photos, nudges and streaks like any habit.
+- The definition (what is tracked, target, schedule) is fixed once the challenge exists. Each participant sets their own reminder times and may share the habit with other circles too.
+- The person who started it, or the circle owner, can change its name, emoji, color and last day, end it early, or delete it. Changes to the name and look carry over to everyone's habit.
+- Leaving archives the person's habit with its history; archiving the habit leaves the challenge. A restored habit is an ordinary habit of their own. Leaving the circle leaves its challenges.
+- When a challenge ends or is deleted, everyone keeps their habit and is free to change it.
+- Board: each participant's last seven days, days (or weeks) done, completion rate, how many have finished today, and a group streak (days in a row on which every participant completed; weeks for a challenge counted per week).
+- First day defaults to today and can be up to a year ahead; the last day is optional. Someone who joins late is measured from the day they joined.
+- The circle's feed shows a post when a challenge starts and when someone joins.
 
 ### 3.6 Nudges
 - Preset messages plus optional custom text, up to 140 characters.
@@ -183,7 +188,8 @@ All notifications are scheduled and sent by the server, so a habit completed on 
 | End-of-day pending | 20:00 local (the person can move it), if anything is pending. One message listing the habits | On |
 | Streak at risk | 22:00 local, for pending habits with a streak of 3 or more. One message | On |
 | Nudge | A member nudges you | On |
-| Last one pending | Everyone else in a challenge has finished today | On |
+| New challenge | Someone starts a challenge in your circle | On |
+| Last one pending | Everyone else in a challenge has finished today and you are the only one left. At most once a day per challenge; not sent for challenges counted per week | On |
 | Friend milestone | A circle member hits a streak milestone or achieves a goal. Once per person, even when the habit is shared with two circles they are both in | On |
 | Reaction or comment | Someone responds to your event. A reaction notifies once per person per post, however often it is changed | On |
 | Chat | New messages in a circle, batched | On, mutable per circle |
@@ -192,7 +198,7 @@ All notifications are scheduled and sent by the server, so a habit completed on 
 
 Rules:
 - Quiet hours default to 22:30–07:00 local. Reminders the person scheduled themselves still fire.
-- Pushes about other people's activity (reactions, comments, milestones, joins) are capped at five per day; the rest land in the inbox only. Nudges are not counted.
+- Pushes about other people's activity (reactions, comments, milestones, joins, new challenges) are capped at five per day; the rest land in the inbox only. Nudges are not counted.
 - Every type can be switched off individually, and a circle can be muted. What is switched off or muted still reaches the inbox, except alerts about a person's own habits, which are not written at all.
 - A push that could not be sent within ten minutes is dropped rather than delivered late.
 - An N-per-week habit is open every day until its week is met, so its reminders keep coming. It counts as pending for the end-of-day and streak-at-risk alerts only once every day left in the week is needed to reach the target.
@@ -277,7 +283,7 @@ FCM (Android)        Web Push (browsers)
 | `habit_stats` | Latest streak and the day it reached, best streak, total completions. Rebuilt from check-ins by triggers; whether the streak is still alive is worked out from today's date when it is read |
 | `checkins` | One row per habit per local date: value, note, photo path |
 | `goals`, `goal_milestones`, `goal_updates`, `goal_shares` | Long-term goals, their milestones, the trail of progress updates, and which circles see them. Where a goal stands is recomputed from its updates |
-| `challenges` | Shared habit template belonging to a circle |
+| `challenges` | Shared habit template belonging to a circle: definition, first and last day, who started it, when it was ended. Participants are the habits that point at it |
 | `feed_events` | Per-circle timeline entries, written by database triggers and by an hourly job that looks for ended streaks |
 | `reactions`, `comments` | Responses to feed events |
 | `messages` | Circle chat |
