@@ -104,12 +104,13 @@ To try it on the Android emulator: `adb shell cmd connectivity airplane-mode ena
 
 ## Release
 
-Release builds are made with the values in `.env.production`, which is committed and holds public values only: the Supabase address and publishable key, the Google client ID and the address the web app is served from. A git-ignored `.env.production.local` overrides it.
+Release builds are made with the values in `.env.production`, which is committed and holds public values only: the Supabase address and publishable key, the Google client ID and the address the web app is served from. A git-ignored `.env.production.local` overrides it, and is where the Android build gets what is kept out of the repository: `EXPO_PUBLIC_CONTACT_EMAIL`, the contact shown on the privacy page.
 
 Before the first release:
 
 - Turn off anonymous sign-ins in the Supabase project (Authentication > Sign In / Providers) and remove the test people and their data. `npm run test:db` needs anonymous sign-ins, so run it against a project that still has them.
-- Set the push credentials (see Notifications) and a contact address for the privacy page (`EXPO_PUBLIC_CONTACT_EMAIL`).
+- Set the push credentials (see Notifications).
+- Set the contact address for the privacy page, `EXPO_PUBLIC_CONTACT_EMAIL`: in `.env.production.local` for the Android app, and as a repository variable on GitHub for the web app.
 
 ### Android
 
