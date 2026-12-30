@@ -1,0 +1,413 @@
+# Grow2gether — Product Plan
+
+Status: planning complete, development not started · Last updated: 2026-12-30
+
+Grow2gether is a habit and goal tracker for pairs and small friend groups. Everyone in a circle can see each other's shared routines, nudge whoever is behind, and cheer whoever shows up.
+
+---
+
+## 1. Decisions made
+
+| Area | Decision |
+|---|---|
+| Purpose | Built for my own circle first; a public launch is a later decision |
+| Audience | Pairs and small groups, modelled as one concept: a **circle** |
+| Tracking | Recurring habits, long-term goals, shared circle goals. No one-off tasks |
+| Motivation | One-tap nudges, reactions, comments, circle chat, activity feed |
+| Visibility | Chosen per habit and per goal: private, or shared with selected circles |
+| Check-in | One tap, with an optional note or photo |
+| Accountability | Streaks, weekly recap, leaderboard (completion rate), XP and levels |
+| Stakes and dares | **Dropped** |
+| Automatic notifications | Own reminders, end-of-day pending, social triggers, streak at risk |
+| Look and feel | Bold and gamified; each person has a named, animated character |
+| Characters | Preset cast with moods; original artwork drawn and animated in code |
+| Platforms | Android and web first, iOS later |
+| Client stack | React Native with Expo, one TypeScript codebase for Android, web and iOS |
+| Backend | Supabase (Postgres, Auth, Realtime, Storage, Edge Functions) |
+| Sign-in | Google only |
+| Joining a circle | Invite link, invite code, QR code |
+| Release | Everything in one release, distributed through Play Store closed testing |
+
+---
+
+## 2. Core concepts
+
+**Person.** A display name, a chosen character with its own name and color, a timezone, and a level earned through XP.
+
+**Circle.** A private group of 2 to 12 people. A person can be in several circles (partner, gym friends, family) and share different things with each.
+
+**Habit.** A recurring routine owned by one person.
+- Kind: *check* (done or not) or *count* (a number against a target, such as 8 glasses or 20 minutes).
+- Schedule: every day, specific weekdays, or N times per week.
+- Optional reminder times.
+- Shared with zero or more circles.
+
+**Goal.** A long-term target owned by one person, with an optional deadline.
+- Kind: *numeric* (start value, target value, unit) or *milestones* (an ordered checklist).
+- Progress updates can carry a note or photo.
+- Shared with zero or more circles.
+
+**Challenge (shared circle goal).** A habit template created inside a circle, such as "10k steps every day in January". Members join it; each gets a linked habit with the same definition, shared with that circle automatically. The circle sees a side-by-side grid of members by day.
+
+**Check-in.** One per habit per day, with an optional note and photo. It can be made for today or backfilled for yesterday only; backfilled check-ins are labelled as added late. It can be undone on the same day.
+
+**Feed event.** Something that happened in a circle: a check-in, a streak milestone, a streak ending, goal progress, a goal achieved, a challenge created or joined, a member joining, a level-up, a weekly recap. Events take reactions and comments.
+
+**Nudge.** A push sent from one member to another about a specific habit that is still pending today.
+
+---
+
+## 3. Features
+
+### 3.1 Onboarding
+1. Welcome screens, then Google sign-in.
+2. Pick a character, pick its color, name it, confirm display name.
+3. Grant notification permission, with an explanation of why it matters here.
+4. Create a circle or join one (link, code, or QR).
+5. Add a first habit and choose which circles see it.
+
+### 3.2 Today
+- My habits due today, each with a one-tap check-in.
+- My character, showing a mood driven by my day.
+- A progress ring for today.
+- For each circle: every member's character with their shared habits marked done or pending. Tapping a pending habit sends a nudge.
+
+### 3.3 Habits
+- Create, edit, archive.
+- Detail view: calendar heatmap, current and best streak, completion rate, history with notes and photos.
+- Sharing can be changed at any time. Unsharing a habit from a circle removes it from that circle's board and hides its past events there.
+
+### 3.4 Goals
+- Create a numeric or milestone goal, with an optional deadline.
+- Post progress updates; tick off milestones.
+- Shared circles see the progress bar and updates in their feed.
+- States: active, achieved, abandoned.
+
+### 3.5 Challenges
+- Any member creates one in a circle; others join with one tap.
+- The definition is locked for participants; each sets their own reminder time.
+- Board: members by days grid, each member's completion rate, and a group streak (days on which every participant completed).
+- Optional start and end dates.
+
+### 3.6 Nudges
+- Preset messages plus optional custom text.
+- Limits: one nudge per sender per habit per day; at most three nudges received per habit per day.
+- The notification offers a **Mark done** action and an **On it** quick reply.
+- The nudger earns XP if the check-in follows within 3 hours.
+
+### 3.7 Feed, reactions, comments, chat
+- One feed per circle, updating live.
+- Emoji reactions and text comments on any event.
+- One text-only chat thread per circle. Chat notifications are batched and can be muted per circle.
+- Streak endings are posted gently ("Ravi's 12-day streak ended — send a cheer") so the circle can respond.
+
+### 3.8 Streaks
+- Daily and weekday habits: consecutive scheduled days completed. Unscheduled days never break a streak.
+- N-per-week habits: consecutive weeks in which the target was met.
+- Milestones at 7, 30, 100 and 365 create a feed event and award XP.
+
+### 3.9 Leaderboard
+- Weekly, per circle, Monday to Sunday.
+- Score is the **completion rate** of the habits a member shares with that circle: completed scheduled occurrences divided by scheduled occurrences. For N-per-week habits, `min(done, N) / N`.
+- A member needs at least 3 scheduled occurrences in the week to be ranked.
+- Tiebreakers: total check-ins, then who got there first.
+- Habits added mid-week count from the day they were added.
+- Past weeks are frozen when the recap is generated.
+
+### 3.10 XP and levels
+Characters do not change, so XP drives a personal level shown beside the character.
+
+| Action | XP |
+|---|---|
+| Check-in | 10 |
+| All of today's habits done | 15 bonus |
+| Streak milestone at 7 / 30 / 100 / 365 | 50 / 200 / 500 / 1000 |
+| Goal milestone completed | 30 |
+| Goal achieved | 200 |
+| Reaction or comment on a friend's event (cap 10 per day) | 2 |
+| Nudge followed by a check-in within 3 hours (cap 5 per day) | 5 |
+
+Level titles follow the growth theme: Seed, Sprout, Sapling, Tree, Grove, Forest.
+
+### 3.11 Weekly recap
+Generated every Monday at 08:00 in the circle's timezone and posted to the feed with a push.
+- Each member's completion rate and rank.
+- Longest active streak.
+- Most improved against the previous week.
+- Most supportive (reactions, comments and nudges given).
+- Who could use a push this week.
+
+### 3.12 Characters
+- A cast of eight original creatures built from simple vector shapes: Sprout, Pebble, Ember, Drop, Puff, Spike, Cap, Nova.
+- Six color variants each.
+- Six moods, derived from the person's state:
+
+| Mood | Shown when |
+|---|---|
+| Idle | Default |
+| Celebrating | Just after a check-in |
+| Fired up | A streak of 7 or more is alive |
+| Worried | Habits still pending late in the day |
+| Down | Missed a scheduled habit yesterday |
+| Cheering | While sending a reaction or nudge |
+
+- Characters appear on Today, circle boards, the feed, the leaderboard podium and profiles.
+
+### 3.13 Circles and invites
+- Invite link `https://<domain>/join/<code>`, an 8-character code, and a QR code encoding the same link.
+- The link opens the Android app if installed; otherwise it opens the web app, which shows the code and where to get the app.
+- Roles: the owner can rename the circle, remove members, reset the invite code, transfer ownership and delete the circle. Members can leave.
+- When someone leaves, their shared items and feed events are removed from that circle.
+
+### 3.14 Inbox and settings
+- Inbox: nudges, reactions, comments, recaps, joins.
+- Settings: per-type notification toggles, per-circle mute, quiet hours, end-of-day time, theme, sign out, delete account.
+
+---
+
+## 4. Notifications
+
+All notifications are scheduled and sent by the server, so a habit completed on one device never triggers a reminder on another.
+
+| Notification | Trigger | Default |
+|---|---|---|
+| Habit reminder | The reminder time set on the habit, if it is still pending | On |
+| End-of-day pending | 20:00 local, if anything is pending. One message listing the habits | On |
+| Streak at risk | 22:00 local, for a pending habit with a streak of 3 or more | On |
+| Nudge | A member nudges you | On |
+| Last one pending | Everyone else in a challenge has finished today | On |
+| Friend milestone | A circle member hits a streak milestone or achieves a goal | On |
+| Reaction or comment | Someone responds to your event | On |
+| Chat | New messages in a circle, batched | On, mutable per circle |
+| Weekly recap | Monday 08:00, circle timezone | On |
+| Member joined | Someone joins your circle | On |
+
+Rules:
+- Quiet hours default to 22:30–07:00 local. Reminders the person scheduled themselves still fire.
+- Social pushes are capped at five per day; the rest land in the inbox only.
+- Every type can be switched off individually.
+
+Channels:
+- **Android:** Firebase Cloud Messaging, sent through Expo's push service.
+- **Web:** the standard Web Push API with a service worker, sent directly by our dispatcher. Expo's notification library does not cover web, so this path is built separately.
+- **iOS (later):** Apple Push Notification service through the same Expo push path.
+
+Web push limits to expect: it needs permission per browser, it does not work in private windows, and on iPhone it works only after the web app is added to the Home Screen.
+
+---
+
+## 5. Screens
+
+Mobile uses five bottom tabs. Web uses the same routes with a left sidebar and two-column layouts above 900px.
+
+| Tab | Screens |
+|---|---|
+| Today | Today board, check-in sheet |
+| Circles | Circle list; circle detail with Board, Feed, Chat, Leaderboard, Challenges, Members; invite sheet; QR scanner; challenge detail |
+| Goals | Goal list, goal detail, create and edit, progress update sheet |
+| Inbox | Notification list |
+| Me | Profile, character picker, stats, habit list, habit detail, habit create and edit, settings |
+
+Other: onboarding flow, join-by-link landing page, friend profile (showing only what is shared with circles we have in common), privacy policy, account deletion page.
+
+---
+
+## 6. Architecture
+
+```
+Expo app (Android, web, later iOS)
+        |
+        |  supabase-js: queries, realtime, storage
+        v
+Supabase
+  ├─ Postgres + row-level security   data and all business rules
+  ├─ Auth                            Google sign-in
+  ├─ Realtime                        feed, chat, circle boards
+  ├─ Storage                         check-in and goal photos (private bucket)
+  ├─ pg_cron                         reminders, alerts, streak reconciliation, recaps
+  └─ Edge Functions                  push dispatcher, weekly recap, account deletion
+        |
+        v
+Expo Push → FCM (Android)        Web Push (browsers)
+```
+
+### Client
+- Expo on the current stable SDK, TypeScript in strict mode, Expo Router for navigation and deep links.
+- TanStack Query for server state, with realtime events invalidating queries. Check-ins are optimistic and queued when offline.
+- Zustand for local UI state; react-hook-form and zod for forms.
+- Styling with our own design tokens and StyleSheet. No UI kit, because the look is custom.
+- Characters with react-native-svg and Reanimated, which run on Android and web.
+- Google sign-in through the native Google library on Android and Google Identity Services on web, both exchanging an ID token with Supabase.
+- Photos are resized to 1280px and compressed before upload.
+- Development builds are required from the start; Expo Go cannot run native Google sign-in or push.
+
+### Server
+- Streaks, completion rates, XP and leaderboard scores are computed in Postgres, so every client sees the same numbers.
+- Notifications use an outbox: database functions insert rows into `notifications`, and a dispatcher Edge Function sends the push and records the result.
+- Scheduled jobs:
+
+| Job | Frequency | Does |
+|---|---|---|
+| `enqueue_due_reminders` | Every minute | Finds reminders due now for habits still pending |
+| `enqueue_daily_alerts` | Every 15 minutes | End-of-day and streak-at-risk alerts, by each person's local time |
+| `reconcile_streaks` | Hourly | Closes out the day for people whose local midnight has passed |
+| `generate_recaps` | Hourly | Builds recaps for circles reaching Monday 08:00 |
+
+### Data model
+
+| Table | Purpose |
+|---|---|
+| `profiles` | Display name, character, character name and color, timezone, XP, settings |
+| `circles` | Name, emoji, color, timezone, invite code, owner |
+| `circle_members` | Membership, role, mute flag |
+| `habits` | Definition, schedule, reminder times, optional `challenge_id` |
+| `habit_shares` | Which circles see a habit |
+| `habit_stats` | Current streak, best streak, last completed date |
+| `checkins` | One row per habit per local date: value, note, photo path |
+| `goals`, `goal_milestones`, `goal_updates`, `goal_shares` | Long-term goals and their progress |
+| `challenges` | Shared habit template belonging to a circle |
+| `feed_events` | Per-circle timeline entries |
+| `reactions`, `comments` | Responses to feed events |
+| `messages` | Circle chat |
+| `nudges` | Who nudged whom, about which habit, on which date |
+| `notifications` | Inbox and push outbox |
+| `push_tokens` | Device and browser tokens per person |
+| `xp_events` | XP ledger |
+| `weekly_recaps` | Frozen weekly results per circle |
+
+### Privacy and security
+- Row-level security on every table. A habit, goal, check-in or photo is readable only by its owner and by members of circles it is shared with.
+- Photos live in a private bucket and are served through short-lived signed URLs.
+- Joining a circle goes through a server function that checks the code and the 12-member cap.
+- Nudge limits are enforced in the database, not only in the app.
+- Account deletion is available in the app and on a public web page, as Google Play requires.
+- A privacy policy page is published with the web app.
+
+### Time
+- Each person's timezone is read from their device and stored on their profile.
+- A check-in is recorded against the person's local date. Days end at local midnight.
+- Weeks run Monday to Sunday.
+
+---
+
+## 7. Repository layout
+
+```
+app/                 Expo Router routes
+src/
+  features/          today, habits, goals, circles, feed, chat, nudges, profile
+  characters/        vector characters and mood animations
+  components/        shared UI
+  theme/             design tokens
+  lib/               supabase client, query setup, notifications, utilities
+supabase/
+  migrations/        schema, policies, functions, cron jobs
+  functions/         edge functions
+  tests/             database and policy tests
+docs/                this plan and later decisions
+.github/workflows/   CI
+```
+
+---
+
+## 8. Build order
+
+Everything ships in one release. The work is still ordered so the app is usable on internal builds from stage 4 onward, which lets problems surface before the end.
+
+| # | Stage | Size |
+|---|---|---|
+| 0 | Foundations: Expo scaffold, Supabase project, CI, design tokens, navigation shell | M |
+| 1 | Google sign-in, profiles, character picker, first character and moods | M |
+| 2 | Circles: create, invite link, code, QR, join, roles | M |
+| 3 | Habits and check-ins with note and photo; Today screen | L |
+| 4 | Streaks, habit detail, sharing rules, circle board | M |
+| 5 | Feed, reactions, comments | M |
+| 6 | Notification pipeline: tokens, outbox, dispatcher, inbox, preferences, quiet hours; nudges | L |
+| 7 | Automatic notifications: reminders, end-of-day, streak at risk, social triggers | M |
+| 8 | Goals: numeric and milestones | M |
+| 9 | Challenges | M |
+| 10 | Circle chat | S |
+| 11 | XP, levels, leaderboard, weekly recap | L |
+| 12 | Remaining characters; animation and celebration polish | M |
+| 13 | Web: responsive layouts, web push, join landing page | M |
+| 14 | Offline queue, accessibility pass, account deletion, privacy policy | M |
+| 15 | Release: Play Console listing, closed testing track, web deployment | S |
+
+### Testing
+- Database tests for every policy and for the streak, scoring and XP functions.
+- Unit and component tests for client logic.
+- End-to-end flows on Android (sign in, join circle, check in, nudge) and a smoke test on web.
+- CI runs lint, type check and tests on every push.
+
+### Release criteria
+- Every feature in section 3 works on Android and web.
+- A second account in the same circle sees updates within a few seconds.
+- Pushes arrive on Android with the app closed.
+- No table is readable across circles that do not share the item.
+- Account deletion removes the person's data and photos.
+
+---
+
+## 9. Accounts and costs
+
+Accounts to create before stage 0:
+
+| Account | Used for | Cost |
+|---|---|---|
+| Supabase | Backend | Free plan |
+| Expo (EAS) | Android builds, web hosting | Free tier, limited builds per month |
+| Google Cloud | OAuth clients for Google sign-in | Free |
+| Firebase | Cloud Messaging for Android push | Free |
+| Google Play Console | Closed testing | 25 USD once |
+| Domain (optional) | Nicer invite links | About 10 USD a year |
+
+Supabase free plan limits that matter here:
+- 500 MB database and 1 GB file storage. At roughly 200 KB a photo, that is about 5,000 photos.
+- A free project is paused after a week of low activity. Daily use by the circle keeps it awake.
+
+Google Play:
+- A personal developer account created after 13 November 2023 must run a closed test with at least 12 testers opted in for 14 continuous days before it can apply for production access.
+- This does not block using the app with the circle. It only matters for a public listing, and the closed test can serve as that qualifying run if the circle reaches 12 testers.
+- The internal testing track is the quickest way to get day-to-day builds onto the circle's phones while the closed track is being set up.
+
+---
+
+## 10. Later
+
+Not in this release:
+- iOS app. This adds Sign in with Apple, APNs and the Apple Developer Program at 99 USD a year.
+- Skip days and streak freezes for sickness or travel.
+- Linking habits to the goal they feed.
+- Photo retention controls and data export.
+- Languages other than English.
+- Home screen widgets.
+- Health data imports, such as steps.
+- Public launch, monetization, moderation tools.
+
+---
+
+## 11. Risks
+
+| Risk | Mitigation |
+|---|---|
+| One large release delays feedback from the circle | Internal builds from stage 4; the build order front-loads the daily loop |
+| Some Android phones delay or drop pushes for battery saving | High-priority messages; an onboarding step for battery settings on affected brands |
+| Notification fatigue makes people mute the app | Daily caps, quiet hours, per-type toggles, batching |
+| Leaderboard pushes people toward trivially easy habits | Completion-rate scoring with a 3-occurrence minimum; revisit after a month of use |
+| Code-drawn characters look plain | Build one character fully in stage 1 and judge it before drawing the other seven |
+| Free plan storage fills with photos | Compression on upload; retention controls planned |
+| Web push is weaker than mobile push | Treat Android as the primary reminder channel; web push is best effort |
+
+---
+
+## 12. Defaults chosen without asking
+
+These were filled in to complete the plan and are easy to change now:
+- Circle size capped at 12.
+- Backfill limited to yesterday.
+- Streak endings are posted to the feed.
+- Chat is text only.
+- All reminders are sent by the server rather than scheduled on the device.
+- English only.
+- One production Supabase project plus local development; no staging project.
+- The web app starts on a free hosting subdomain.
