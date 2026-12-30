@@ -91,3 +91,21 @@ export function formatDay(date: LocalDate): string {
   const utc = toUtc(date);
   return `${weekdayName(isoWeekday(date))}, ${utc.getUTCDate()} ${MONTH_NAMES[utc.getUTCMonth()]}`;
 }
+
+/** A date with its year, such as `30 Jun 2027`. */
+export function formatDate(date: LocalDate): string {
+  const utc = toUtc(date);
+  return `${utc.getUTCDate()} ${MONTH_NAMES[utc.getUTCMonth()]} ${utc.getUTCFullYear()}`;
+}
+
+/** The month a date is in, such as `Jun 2027`. */
+export function formatMonth(date: LocalDate): string {
+  const utc = toUtc(date);
+  return `${MONTH_NAMES[utc.getUTCMonth()]} ${utc.getUTCFullYear()}`;
+}
+
+/** The first day of the month `months` after the one `date` is in. */
+export function monthStart(date: LocalDate, months = 0): LocalDate {
+  const utc = toUtc(date);
+  return fromUtc(new Date(Date.UTC(utc.getUTCFullYear(), utc.getUTCMonth() + months, 1)));
+}

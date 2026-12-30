@@ -1,6 +1,5 @@
-import { Image } from 'expo-image';
 import { Link } from 'expo-router';
-import { Flame, MessageCircle, Send, SmilePlus, Trash2 } from 'lucide-react-native';
+import { Flame, MessageCircle, Send, SmilePlus, Trash2, Trophy } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -12,14 +11,16 @@ import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import type { CircleWithMembers, MemberProfile } from '@/features/circles/api';
-import { usePhotoUrl } from '@/features/habits/photos';
+import { goalFraction, goalProgressLabel } from '@/features/goals/progress';
 import { formatAmount } from '@/features/habits/schedule';
+import { StoredPhoto } from '@/features/habits/stored-photo';
 import { deviceTimezone } from '@/features/profile/api';
 import { messageOf } from '@/lib/errors';
 import { timeAgo } from '@/lib/time-ago';
 import { useNow } from '@/lib/use-now';
-import { border, fonts, palette, radius, space, type AccentName } from '@/theme/tokens';
+import { accents, border, fonts, palette, radius, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 import {
@@ -123,7 +124,8 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
   const [removing, setRemoving] = useState<FeedComment | null>(null);
 
   const name = actor?.display_name ?? 'Someone';
-  const { habit, checkin } = event;
+  const { habit, checkin, goal } = event;
+  const update = event.goal_update;
   const streak =
     typeof event.data === 'object' && event.data !== null && 'streak' in event.data
       ? Number(event.data.streak)
@@ -133,11 +135,34 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
   const milestone = event.kind === 'streak_milestone';
   const unit = habit?.schedule_type === 'weekly' ? 'week' : 'day';
 
+  const achieved = event.kind === 'goal_achieved';
+
   let action: string;
   if (event.kind === 'checkin') action = ' checked in';
   else if (milestone) action = ' hit a milestone';
   else if (event.kind === 'streak_ended') action = `'s ${streak}-${unit} streak ended`;
-  else action = ' joined the circle 👋';
+  else if (achieved) action = ' achieved a goal 🎉';
+  else if (event.kind === 'goal_progress') {
+    action = update?.milestone ? ' ticked off a milestone' : ' made progress on a goal';
+  } else action = ' joined the circle 👋';
+
+  // Where the goal stood at this event, not where it stands now.
+  const steps =
+    typeof event.data === 'object' && event.data !== null && 'total' in event.data
+      ? { done: Number(event.data.done), total: Number(event.data.total) }
+      : null;
+  const marks = steps
+    ? Array.from({ length: steps.total }, (_, i) => ({
+        completed_at: i < steps.done ? event.created_at : null,
+      }))
+    : [];
+  const standing = goal && {
+    ...goal,
+    // The number this update reported. An achievement with no update behind
+    // it came from moving the target, so it stands at the target.
+    current_value: update?.value ?? (achieved ? goal.target_value : goal.current_value),
+  };
+  const goalLabel = standing ? goalProgressLabel(standing, marks) : '';
 
   let detail: string;
   if (milestone) {
@@ -253,11 +278,60 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
           </Link>
         ) : null}
 
+        {goal && standing ? (
+          <View
+            style={[
+              styles.subject,
+              styles.goal,
+              {
+                borderColor: theme.outline,
+                backgroundColor: achieved ? palette.sun : theme.surfaceAlt,
+              },
+            ]}>
+            <View style={styles.goalHeader}>
+              {achieved ? (
+                <Trophy size={22} color={theme.onAccent} strokeWidth={2.5} />
+              ) : (
+                <Text style={styles.emoji} allowFontScaling={false}>
+                  {goal.emoji}
+                </Text>
+              )}
+              <View style={styles.subjectText}>
+                <AppText
+                  variant="bodyBold"
+                  numberOfLines={2}
+                  color={achieved ? theme.onAccent : undefined}>
+                  {goal.title}
+                </AppText>
+                <AppText
+                  variant="small"
+                  soft={!achieved}
+                  color={achieved ? theme.onAccent : undefined}
+                  numberOfLines={2}>
+                  {update?.milestone ? `✓ ${update.milestone.title} · ${goalLabel}` : goalLabel}
+                </AppText>
+              </View>
+            </View>
+            {/* A full bar says nothing the trophy has not already said. */}
+            {achieved ? null : (
+              <ProgressBar
+                progress={goalFraction(standing, marks)}
+                tone={(goal.color in accents ? goal.color : 'sun') as AccentName}
+                label={goalLabel}
+              />
+            )}
+          </View>
+        ) : null}
+
         {event.kind === 'checkin' && checkin?.note ? (
           <AppText variant="body">{checkin.note}</AppText>
         ) : null}
         {event.kind === 'checkin' && checkin?.photo_path ? (
-          <EventPhoto path={checkin.photo_path} owner={name} />
+          <StoredPhoto path={checkin.photo_path} label={`Photo from ${name}'s check-in`} />
+        ) : null}
+        {update?.note ? <AppText variant="body">{update.note}</AppText> : null}
+        {update?.photo_path ? (
+          <StoredPhoto path={update.photo_path} label={`Photo from ${name}'s update`} />
         ) : null}
 
         <View style={styles.reactions}>
@@ -446,31 +520,6 @@ function CommentLine({
   );
 }
 
-function EventPhoto({ path, owner }: { path: string; owner: string }) {
-  const theme = useTheme();
-  const photo = usePhotoUrl(path);
-  return (
-    <View
-      style={[
-        styles.photoFrame,
-        { borderColor: theme.outline, backgroundColor: theme.surfaceAlt },
-      ]}>
-      {photo.data ? (
-        <Image
-          source={{ uri: photo.data }}
-          style={styles.photo}
-          contentFit="cover"
-          accessibilityLabel={`Photo from ${owner}'s check-in`}
-        />
-      ) : (
-        <AppText variant="small" soft center>
-          {photo.isError ? 'Could not load the photo.' : 'Loading photo...'}
-        </AppText>
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   problem: {
     gap: space.md,
@@ -505,20 +554,14 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 30,
   },
-  photoFrame: {
-    // Kept to a comfortable size on wide screens.
-    width: '100%',
-    maxWidth: 440,
-    aspectRatio: 4 / 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    borderRadius: radius.lg,
-    borderWidth: border.width,
+  goal: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
   },
-  photo: {
-    width: '100%',
-    height: '100%',
+  goalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
   },
   reactions: {
     flexDirection: 'row',

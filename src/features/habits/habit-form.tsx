@@ -1,17 +1,16 @@
 import { X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { ColorSwatches } from '@/components/ui/color-swatches';
+import { EmojiPicker } from '@/components/ui/emoji-picker';
 import { Segmented } from '@/components/ui/segmented';
 import { Stepper } from '@/components/ui/stepper';
 import { TextField } from '@/components/ui/text-field';
-import { useCircles } from '@/features/circles/api';
-import { CircleBadge } from '@/features/circles/circle-badge';
+import { ShareField } from '@/features/circles/share-field';
 import { weekdayName } from '@/lib/dates';
 import { parseTime } from '@/lib/times';
 import { border, palette, radius, space, type AccentName } from '@/theme/tokens';
@@ -61,7 +60,6 @@ export type HabitFormProps = {
 /** Everything that defines a habit; used to create one and to edit one. */
 export function HabitForm({ initial = NEW_HABIT, submitLabel, busy, error, onSubmit }: HabitFormProps) {
   const theme = useTheme();
-  const { data: circles } = useCircles();
 
   const [title, setTitle] = useState(initial.title);
   const [emoji, setEmoji] = useState(initial.emoji);
@@ -124,30 +122,7 @@ export function HabitForm({ initial = NEW_HABIT, submitLabel, busy, error, onSub
 
       <View style={styles.group}>
         <AppText variant="label">Emoji</AppText>
-        <View style={styles.wrap} accessibilityRole="radiogroup">
-          {EMOJI.map((item) => {
-            const selected = item === emoji;
-            return (
-              <Pressable
-                key={item}
-                accessibilityRole="radio"
-                accessibilityLabel={item}
-                accessibilityState={{ selected }}
-                onPress={() => setEmoji(item)}
-                style={[
-                  styles.emoji,
-                  {
-                    backgroundColor: selected ? theme.surface : 'transparent',
-                    borderColor: selected ? theme.text : 'transparent',
-                  },
-                ]}>
-                <Text style={styles.emojiText} allowFontScaling={false}>
-                  {item}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <EmojiPicker options={EMOJI} value={emoji} onChange={setEmoji} />
       </View>
 
       <View style={styles.group}>
@@ -319,55 +294,12 @@ export function HabitForm({ initial = NEW_HABIT, submitLabel, busy, error, onSub
 
       <View style={styles.group}>
         <AppText variant="label">Who can see it?</AppText>
-        {circles && circles.length > 0 ? (
-          <>
-            <View style={styles.circles}>
-              {circles.map((circle) => {
-                const selected = circleIds.includes(circle.id);
-                return (
-                  <Pressable
-                    key={circle.id}
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={`Share with ${circle.name}`}
-                    accessibilityState={{ checked: selected }}
-                    onPress={() => setCircleIds(toggle(circleIds, circle.id))}>
-                    <Card flat>
-                      <View style={styles.circleRow}>
-                        <CircleBadge emoji={circle.emoji} color={circle.color} size={40} />
-                        <AppText variant="bodyBold" numberOfLines={1} style={styles.circleName}>
-                          {circle.name}
-                        </AppText>
-                        <View
-                          style={[
-                            styles.checkbox,
-                            {
-                              borderColor: theme.outline,
-                              backgroundColor: selected ? palette.leaf : theme.surfaceAlt,
-                            },
-                          ]}>
-                          {selected ? (
-                            <AppText variant="label" color={theme.onAccent}>
-                              ✓
-                            </AppText>
-                          ) : null}
-                        </View>
-                      </View>
-                    </Card>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <AppText variant="small" soft>
-              {circleIds.length === 0
-                ? 'Private: only you see this habit.'
-                : 'Members of the chosen circles see this habit, its check-ins, notes and photos.'}
-            </AppText>
-          </>
-        ) : (
-          <AppText variant="small" soft>
-            Only you, for now. Once you are in a circle you can share habits with it.
-          </AppText>
-        )}
+        <ShareField
+          value={circleIds}
+          onChange={setCircleIds}
+          what="habit"
+          shared="Members of the chosen circles see this habit, its check-ins, notes and photos."
+        />
       </View>
 
       {error ? (
@@ -392,18 +324,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.sm,
-  },
-  emoji: {
-    width: 46,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    borderWidth: border.width,
-  },
-  emojiText: {
-    fontSize: 24,
-    lineHeight: 32,
   },
   pair: {
     flexDirection: 'row',
@@ -430,24 +350,5 @@ const styles = StyleSheet.create({
   customTimeButton: {
     // Lines the button up with the field, below its label.
     marginTop: 26,
-  },
-  circles: {
-    gap: space.sm,
-  },
-  circleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-  },
-  circleName: {
-    flex: 1,
-  },
-  checkbox: {
-    width: 30,
-    height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
-    borderWidth: border.width,
   },
 });

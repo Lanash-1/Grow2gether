@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useUserId } from '@/features/auth/session';
 import { circlesKey, useCircles } from '@/features/circles/api';
 import { feedKey } from '@/features/feed/api';
+import { goalsKey } from '@/features/goals/api';
 import { habitsKey } from '@/features/habits/api';
 import { inboxKey } from '@/features/notifications/api';
 import { queryClient } from '@/lib/query';
@@ -24,6 +25,8 @@ function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[]
     case 'checkins':
       // A check-in's note and photo are shown in the feed too.
       return [habitsKey, feedKey];
+    case 'goals':
+      return [goalsKey];
     case 'feed':
       return [feedKey];
     case 'inbox':

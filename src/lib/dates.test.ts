@@ -4,13 +4,16 @@ import { test } from 'node:test';
 import {
   addDays,
   daysBetween,
+  formatDate,
   formatDay,
+  formatMonth,
   isoWeekday,
   localDateIn,
   localHourIn,
+  monthStart,
   msUntilNextDay,
-  weekStart,
   weekdayName,
+  weekStart,
 } from './dates.ts';
 
 test('the local date depends on the timezone', () => {
@@ -64,6 +67,15 @@ test('a week starts on its Monday', () => {
 
 test('formats a date for display', () => {
   assert.equal(formatDay('2026-12-30'), 'Wed, 30 Dec');
+  assert.equal(formatDate('2027-06-30'), '30 Jun 2027');
+  assert.equal(formatMonth('2027-06-30'), 'Jun 2027');
+});
+
+test('finds the first day of a month, counting months either way', () => {
+  assert.equal(monthStart('2026-12-30'), '2026-12-01');
+  assert.equal(monthStart('2026-12-30', 1), '2027-01-01');
+  assert.equal(monthStart('2027-01-15', -1), '2026-12-01');
+  assert.equal(monthStart('2027-01-31', 13), '2028-02-01');
 });
 
 test('the local hour depends on the timezone', () => {

@@ -40,14 +40,13 @@ export async function pickPhoto(source: 'camera' | 'library'): Promise<string | 
   return saved.uri;
 }
 
-/** Uploads a picked photo for a check-in and resolves to its path in storage. */
-export async function uploadCheckinPhoto(
-  userId: string,
-  habitId: string,
-  date: LocalDate,
-  uri: string,
-): Promise<string> {
-  const path = `${userId}/${habitId}/${date}-${Date.now()}.jpg`;
+/**
+ * Uploads a picked photo and resolves to its path in storage. Photos live
+ * under their owner and the habit or goal they belong to, which is what
+ * decides who may see them.
+ */
+async function upload(userId: string, belongsTo: string, name: string, uri: string): Promise<string> {
+  const path = `${userId}/${belongsTo}/${name}.jpg`;
   const bytes = await (await fetch(uri)).arrayBuffer();
   const { error } = await getSupabase()
     .storage.from(BUCKET)
@@ -56,8 +55,23 @@ export async function uploadCheckinPhoto(
   return path;
 }
 
+/** Uploads a picked photo for a check-in. */
+export function uploadCheckinPhoto(
+  userId: string,
+  habitId: string,
+  date: LocalDate,
+  uri: string,
+): Promise<string> {
+  return upload(userId, habitId, `${date}-${Date.now()}`, uri);
+}
+
+/** Uploads a picked photo for an update on a goal. */
+export function uploadGoalPhoto(userId: string, goalId: string, uri: string): Promise<string> {
+  return upload(userId, goalId, String(Date.now()), uri);
+}
+
 /** Deletes a photo that is no longer attached to anything. Failure only leaves a stray file. */
-export async function removeCheckinPhoto(path: string): Promise<void> {
+export async function removePhoto(path: string): Promise<void> {
   await getSupabase().storage.from(BUCKET).remove([path]);
 }
 

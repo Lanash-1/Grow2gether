@@ -250,6 +250,8 @@ export type Database = {
           circle_id: string
           created_at: string
           data: NonNullable<Json>
+          goal_id: string | null
+          goal_update_id: string | null
           habit_id: string | null
           id: string
           kind: string
@@ -261,6 +263,8 @@ export type Database = {
           circle_id: string
           created_at?: string
           data?: NonNullable<Json>
+          goal_id?: string | null
+          goal_update_id?: string | null
           habit_id?: string | null
           id?: string
           kind: string
@@ -271,6 +275,8 @@ export type Database = {
           circle_id?: string
           created_at?: string
           data?: NonNullable<Json>
+          goal_id?: string | null
+          goal_update_id?: string | null
           habit_id?: string | null
           id?: string
           kind?: string
@@ -298,10 +304,213 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "feed_events_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_events_goal_update_id_fkey"
+            columns: ["goal_update_id"]
+            isOneToOne: false
+            referencedRelation: "goal_updates"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "feed_events_habit_id_fkey"
             columns: ["habit_id"]
             isOneToOne: false
             referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goal_milestones: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          goal_id: string
+          id: string
+          position: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          goal_id: string
+          id?: string
+          position: number
+          title: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          goal_id?: string
+          id?: string
+          position?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_milestones_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goal_shares: {
+        Row: {
+          circle_id: string
+          created_at: string
+          goal_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          circle_id: string
+          created_at?: string
+          goal_id: string
+        }
+        Update: {
+          circle_id?: string
+          created_at?: string
+          goal_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_shares_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goal_shares_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goal_updates: {
+        Row: {
+          created_at: string
+          goal_id: string
+          id: string
+          milestone_id: string | null
+          note: string | null
+          photo_path: string | null
+          user_id: string
+          value: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          goal_id: string
+          id?: string
+          milestone_id?: string | null
+          note?: string | null
+          photo_path?: string | null
+          user_id: string
+          value?: number | null
+        }
+        Update: {
+          created_at?: string
+          goal_id?: string
+          id?: string
+          milestone_id?: string | null
+          note?: string | null
+          photo_path?: string | null
+          user_id?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_updates_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goal_updates_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: true
+            referencedRelation: "goal_milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goal_updates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          achieved_at: string | null
+          color: string
+          created_at: string
+          current_value: number | null
+          deadline: string | null
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          start_value: number | null
+          status: string
+          target_value: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          achieved_at?: string | null
+          color?: string
+          created_at?: string
+          current_value?: number | null
+          deadline?: string | null
+          emoji?: string
+          id?: string
+          kind: string
+          owner_id: string
+          start_value?: number | null
+          status?: string
+          target_value?: number | null
+          title: string
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          achieved_at?: string | null
+          color?: string
+          created_at?: string
+          current_value?: number | null
+          deadline?: string | null
+          emoji?: string
+          id?: string
+          kind?: string
+          owner_id?: string
+          start_value?: number | null
+          status?: string
+          target_value?: number | null
+          title?: string
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goals_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -455,6 +664,7 @@ export type Database = {
           circle_id: string | null
           created_at: string
           event_id: string | null
+          goal_id: string | null
           habit_id: string | null
           id: string
           nudge_id: string | null
@@ -473,6 +683,7 @@ export type Database = {
           circle_id?: string | null
           created_at?: string
           event_id?: string | null
+          goal_id?: string | null
           habit_id?: string | null
           id?: string
           nudge_id?: string | null
@@ -490,6 +701,7 @@ export type Database = {
           circle_id?: string | null
           created_at?: string
           event_id?: string | null
+          goal_id?: string | null
           habit_id?: string | null
           id?: string
           nudge_id?: string | null
@@ -521,6 +733,13 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "feed_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
             referencedColumns: ["id"]
           },
           {
@@ -847,6 +1066,43 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_goal: {
+        Args: {
+          p_circle_ids: string[]
+          p_color: string
+          p_deadline: string
+          p_emoji: string
+          p_kind: string
+          p_milestones: Json
+          p_start_value: number
+          p_target_value: number
+          p_title: string
+          p_unit: string
+        }
+        Returns: {
+          achieved_at: string | null
+          color: string
+          created_at: string
+          current_value: number | null
+          deadline: string | null
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          start_value: number | null
+          status: string
+          target_value: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "goals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_habit: {
         Args: {
           p_circle_ids: string[]
@@ -888,6 +1144,33 @@ export type Database = {
       }
       delete_circle: { Args: { p_circle_id: string }; Returns: undefined }
       delete_comment: { Args: { p_comment_id: string }; Returns: undefined }
+      delete_goal: { Args: { p_goal_id: string }; Returns: undefined }
+      delete_goal_update: {
+        Args: { p_update_id: string }
+        Returns: {
+          achieved_at: string | null
+          color: string
+          created_at: string
+          current_value: number | null
+          deadline: string | null
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          start_value: number | null
+          status: string
+          target_value: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "goals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       finish_pushes: {
         Args: { p_dead_token_ids?: string[]; p_results: Json }
         Returns: undefined
@@ -913,6 +1196,37 @@ export type Database = {
         }
       }
       leave_circle: { Args: { p_circle_id: string }; Returns: undefined }
+      log_goal_progress: {
+        Args: {
+          p_goal_id: string
+          p_note?: string
+          p_photo_path?: string
+          p_value: number
+        }
+        Returns: {
+          achieved_at: string | null
+          color: string
+          created_at: string
+          current_value: number | null
+          deadline: string | null
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          start_value: number | null
+          status: string
+          target_value: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "goals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       mark_notifications_read: {
         Args: { p_ids?: string[] }
         Returns: undefined
@@ -981,6 +1295,32 @@ export type Database = {
         Args: { p_circle_id: string; p_muted: boolean }
         Returns: undefined
       }
+      set_goal_abandoned: {
+        Args: { p_abandoned: boolean; p_goal_id: string }
+        Returns: {
+          achieved_at: string | null
+          color: string
+          created_at: string
+          current_value: number | null
+          deadline: string | null
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          start_value: number | null
+          status: string
+          target_value: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "goals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       set_habit_archived: {
         Args: { p_archived: boolean; p_habit_id: string }
         Returns: {
@@ -1004,6 +1344,37 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "habits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_milestone_done: {
+        Args: {
+          p_done: boolean
+          p_milestone_id: string
+          p_note?: string
+          p_photo_path?: string
+        }
+        Returns: {
+          achieved_at: string | null
+          color: string
+          created_at: string
+          current_value: number | null
+          deadline: string | null
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          start_value: number | null
+          status: string
+          target_value: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "goals"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1042,6 +1413,43 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "circles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_goal: {
+        Args: {
+          p_circle_ids: string[]
+          p_color: string
+          p_deadline: string
+          p_emoji: string
+          p_goal_id: string
+          p_milestones: Json
+          p_start_value: number
+          p_target_value: number
+          p_title: string
+          p_unit: string
+        }
+        Returns: {
+          achieved_at: string | null
+          color: string
+          created_at: string
+          current_value: number | null
+          deadline: string | null
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          start_value: number | null
+          status: string
+          target_value: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "goals"
           isOneToOne: true
           isSetofReturn: false
         }

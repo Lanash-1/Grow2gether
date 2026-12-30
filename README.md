@@ -91,7 +91,7 @@ npm run test:db     # database rules, against the linked Supabase project
 src/app/          routes (Expo Router)
 src/characters/   animated characters and moods
 src/components/   shared UI
-src/features/     auth, profile, circles, habits, feed, nudges, notifications and other feature logic
+src/features/     auth, profile, circles, habits, goals, feed, nudges, notifications and other feature logic
 src/theme/        design tokens
 src/lib/          Supabase client, query setup, date helpers
 supabase/         migrations, edge functions, database tests

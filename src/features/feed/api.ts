@@ -20,6 +20,16 @@ export type FeedEvent = Pick<
     Tables<'checkins'>,
     'id' | 'local_date' | 'value' | 'note' | 'photo_path' | 'backfilled'
   > | null;
+  goal: Pick<
+    Tables<'goals'>,
+    'id' | 'title' | 'emoji' | 'color' | 'kind' | 'start_value' | 'target_value' | 'current_value' | 'unit'
+  > | null;
+  /** The update a goal event is about, with the milestone it ticked off, if it did. */
+  goal_update:
+    | (Pick<Tables<'goal_updates'>, 'id' | 'value' | 'note' | 'photo_path'> & {
+        milestone: { title: string } | null;
+      })
+    | null;
   reactions: FeedReaction[];
   comments: FeedComment[];
 };
@@ -41,6 +51,8 @@ export function useFeed(circleId: string) {
           `id, circle_id, actor_id, kind, data, created_at,
           habit:habits (id, title, emoji, color, kind, unit, schedule_type),
           checkin:checkins (id, local_date, value, note, photo_path, backfilled),
+          goal:goals (id, title, emoji, color, kind, start_value, target_value, current_value, unit),
+          goal_update:goal_updates (id, value, note, photo_path, milestone:goal_milestones (title)),
           reactions (emoji, user_id),
           comments (id, body, created_at, user_id)`,
         )

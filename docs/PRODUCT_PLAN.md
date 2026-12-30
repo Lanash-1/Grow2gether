@@ -43,9 +43,11 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 - Shared with zero or more circles.
 
 **Goal.** A long-term target owned by one person, with an optional deadline.
-- Kind: *numeric* (start value, target value, unit) or *milestones* (an ordered checklist).
-- Progress updates can carry a note or photo.
+- Kind: *numeric* (start value, target value, optional unit) or *milestones* (an ordered checklist of 1 to 20). The kind is chosen when the goal is created and does not change.
+- A numeric target can be below the start, for a number to bring down, such as a weight or a debt.
+- Progress updates can carry a note or photo. A numeric update records where the person stands now, not how much they added.
 - Shared with zero or more circles.
+- Up to 50 active goals per person.
 
 **Challenge (shared circle goal).** A habit template created inside a circle, such as "10k steps every day in January". Members join it; each gets a linked habit with the same definition, shared with that circle automatically. The circle sees a side-by-side grid of members by day.
 
@@ -80,9 +82,11 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 
 ### 3.4 Goals
 - Create a numeric or milestone goal, with an optional deadline.
-- Post progress updates; tick off milestones.
-- Shared circles see the progress bar and updates in their feed.
-- States: active, achieved, abandoned.
+- Post progress updates; tick off milestones. An update can be removed, and a milestone unticked; the goal goes back to where it stood.
+- A goal is achieved by itself when the number reaches the target or the last milestone is ticked. It becomes active again if that stops being true, and the achievement post is taken back.
+- Shared circles see each update and the achievement in their feed, with the progress bar, note and photo. Achieving a goal also notifies circle mates as a friend milestone.
+- States: active, achieved, abandoned ("dropped" in the app). A dropped goal takes no updates until it is picked up again.
+- A goal's own page is for its owner. Circle mates follow it in the feed; the friend profile (stage 11) will list a friend's shared goals.
 
 ### 3.5 Challenges
 - Any member creates one in a circle; others join with one tap.
@@ -266,14 +270,13 @@ FCM (Android)        Web Push (browsers)
 | Table | Purpose |
 |---|---|
 | `profiles` | Display name, character, character name and color, timezone, XP. Readable by circle mates, so nothing private lives here |
-| `user_settings` | Notification toggles, quiet hours and other private preferences |
 | `circles` | Name, emoji, color, timezone, invite code, owner |
-| `circle_members` | Membership and mute flag. The owner is recorded on the circle |
+| `circle_members` | Membership. The owner is recorded on the circle |
 | `habits` | Definition, schedule, reminder times, optional `challenge_id` |
 | `habit_shares` | Which circles see a habit |
 | `habit_stats` | Latest streak and the day it reached, best streak, total completions. Rebuilt from check-ins by triggers; whether the streak is still alive is worked out from today's date when it is read |
 | `checkins` | One row per habit per local date: value, note, photo path |
-| `goals`, `goal_milestones`, `goal_updates`, `goal_shares` | Long-term goals and their progress |
+| `goals`, `goal_milestones`, `goal_updates`, `goal_shares` | Long-term goals, their milestones, the trail of progress updates, and which circles see them. Where a goal stands is recomputed from its updates |
 | `challenges` | Shared habit template belonging to a circle |
 | `feed_events` | Per-circle timeline entries, written by database triggers and by an hourly job that looks for ended streaks |
 | `reactions`, `comments` | Responses to feed events |
@@ -337,7 +340,7 @@ Everything ships in one release. The work is still ordered so the app is usable 
 | 8 | Goals: numeric and milestones | M |
 | 9 | Challenges | M |
 | 10 | Circle chat | S |
-| 11 | XP, levels, leaderboard, weekly recap | L |
+| 11 | XP, levels, leaderboard, weekly recap, friend profile | L |
 | 12 | Remaining characters; animation and celebration polish | M |
 | 13 | Web: responsive layouts, web push, join landing page | M |
 | 14 | Offline queue, accessibility pass, account deletion, privacy policy | M |

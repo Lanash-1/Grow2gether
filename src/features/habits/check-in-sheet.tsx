@@ -1,30 +1,20 @@
-import { Image } from 'expo-image';
-import { Camera, ImagePlus, Minus, Plus, Trash2 } from 'lucide-react-native';
+import { Minus, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
+import { Sheet } from '@/components/ui/sheet';
 import { TextField } from '@/components/ui/text-field';
 import { formatDay, localDateIn, type LocalDate } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
 import { accents, border, fonts, palette, radius, space, type AccentName } from '@/theme/tokens';
-import { useIsWide, useTheme } from '@/theme/use-theme';
+import { useTheme } from '@/theme/use-theme';
 
 import { useCheckIn, useUndoCheckIn, type MyHabit } from './api';
-import { PhotoError, pickPhoto, removeCheckinPhoto, uploadCheckinPhoto, usePhotoUrl } from './photos';
+import { PhotoField, type Photo } from './photo-field';
+import { removePhoto, uploadCheckinPhoto } from './photos';
 import { formatAmount } from './schedule';
 
 export type CheckInSheetProps = {
@@ -40,59 +30,22 @@ export type CheckInSheetProps = {
 
 /** Records a habit for a day with an optional amount, note and photo. */
 export function CheckInSheet({ habit, date, today, timezone, onClose }: CheckInSheetProps) {
-  const wide = useIsWide();
-  const insets = useSafeAreaInsets();
-  const theme = useTheme();
-
   return (
-    <Modal
-      visible={habit !== null}
-      transparent
-      animationType={wide ? 'fade' : 'slide'}
-      onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.fill}>
-        <Pressable
-          style={[styles.backdrop, wide ? styles.backdropWide : styles.backdropNarrow]}
-          onPress={onClose}
-          accessible={false}>
-          <Pressable
-            accessible={false}
-            onPress={() => {}}
-            style={[
-              styles.sheet,
-              wide ? styles.sheetWide : styles.sheetNarrow,
-              {
-                backgroundColor: theme.bg,
-                borderColor: theme.outline,
-                paddingBottom: space.lg + (wide ? 0 : insets.bottom),
-              },
-            ]}>
-            {habit ? (
-              // Keyed so the fields start fresh for each habit and day.
-              <SheetBody
-                key={`${habit.id}:${date}`}
-                habit={habit}
-                date={date}
-                today={today}
-                timezone={timezone}
-                onClose={onClose}
-              />
-            ) : null}
-          </Pressable>
-        </Pressable>
-      </KeyboardAvoidingView>
-    </Modal>
+    <Sheet visible={habit !== null} onClose={onClose}>
+      {habit ? (
+        // Keyed so the fields start fresh for each habit and day.
+        <SheetBody
+          key={`${habit.id}:${date}`}
+          habit={habit}
+          date={date}
+          today={today}
+          timezone={timezone}
+          onClose={onClose}
+        />
+      ) : null}
+    </Sheet>
   );
 }
-
-type Photo =
-  | { kind: 'none' }
-  /** Already uploaded and attached to the check-in. */
-  | { kind: 'stored'; path: string }
-  /** Chosen just now; uploaded when the check-in is saved. */
-  | { kind: 'picked'; uri: string };
 
 function SheetBody({
   habit,
@@ -117,7 +70,6 @@ function SheetBody({
 
   const checkIn = useCheckIn(today);
   const undo = useUndoCheckIn();
-  const storedUrl = usePhotoUrl(photo.kind === 'stored' ? photo.path : null);
 
   const amountNumber = Number(amount.replace(',', '.'));
   const amountValid = !isCount || (Number.isFinite(amountNumber) && amountNumber > 0);
@@ -127,16 +79,6 @@ function SheetBody({
   function step(by: number) {
     const current = Number.isFinite(amountNumber) ? amountNumber : 0;
     setAmount(formatAmount(Math.max(0, current + by)));
-  }
-
-  async function choose(source: 'camera' | 'library') {
-    setError(null);
-    try {
-      const uri = await pickPhoto(source);
-      if (uri) setPhoto({ kind: 'picked', uri });
-    } catch (e) {
-      setError(e instanceof PhotoError ? e.message : 'Could not open that photo. Try another one.');
-    }
   }
 
   async function save() {
@@ -152,11 +94,11 @@ function SheetBody({
       }
       await checkIn.mutateAsync({ habit, date, value: amountNumber, note, photoPath });
       if (existing?.photo_path && existing.photo_path !== photoPath) {
-        void removeCheckinPhoto(existing.photo_path);
+        void removePhoto(existing.photo_path);
       }
       onClose();
     } catch (e) {
-      if (uploaded) void removeCheckinPhoto(uploaded);
+      if (uploaded) void removePhoto(uploaded);
       setBusy(false);
       setError(messageOf(e, 'Could not save your check-in. Check your connection and try again.'));
     }
@@ -168,7 +110,7 @@ function SheetBody({
     setError(null);
     try {
       await undo.mutateAsync({ habitId: habit.id, date });
-      if (existing?.photo_path) void removeCheckinPhoto(existing.photo_path);
+      if (existing?.photo_path) void removePhoto(existing.photo_path);
       onClose();
     } catch (e) {
       setBusy(false);
@@ -176,7 +118,6 @@ function SheetBody({
     }
   }
 
-  const photoUri = photo.kind === 'picked' ? photo.uri : storedUrl.data;
   const saveLabel = busy
     ? 'Saving...'
     : existing
@@ -186,10 +127,7 @@ function SheetBody({
         : 'Check in';
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.body}
-      showsVerticalScrollIndicator={false}>
+    <>
       <View style={styles.header}>
         <View style={[styles.badge, { backgroundColor: accent.face, borderColor: theme.outline }]}>
           <Text style={styles.emoji} allowFontScaling={false}>
@@ -260,49 +198,7 @@ function SheetBody({
         autoCapitalize="sentences"
       />
 
-      <View style={styles.group}>
-        <AppText variant="label">Photo (optional)</AppText>
-        {photo.kind !== 'none' ? (
-          <View style={[styles.photoFrame, { borderColor: theme.outline, backgroundColor: theme.surfaceAlt }]}>
-            {photoUri ? (
-              <Image
-                source={{ uri: photoUri }}
-                style={styles.photo}
-                contentFit="cover"
-                accessibilityLabel="Photo attached to this check-in"
-              />
-            ) : (
-              <AppText variant="small" soft center>
-                {storedUrl.isError ? 'Could not load the photo.' : 'Loading photo...'}
-              </AppText>
-            )}
-          </View>
-        ) : null}
-        <View style={styles.photoActions}>
-          {Platform.OS !== 'web' ? (
-            <Button
-              label="Take photo"
-              tone="plain"
-              icon={<Camera size={18} color={theme.text} strokeWidth={2.5} />}
-              onPress={() => choose('camera')}
-            />
-          ) : null}
-          <Button
-            label={photo.kind === 'none' ? 'Choose photo' : 'Change'}
-            tone="plain"
-            icon={<ImagePlus size={18} color={theme.text} strokeWidth={2.5} />}
-            onPress={() => choose('library')}
-          />
-          {photo.kind !== 'none' ? (
-            <Button
-              label="Remove"
-              tone="plain"
-              icon={<Trash2 size={18} color={theme.text} strokeWidth={2.5} />}
-              onPress={() => setPhoto({ kind: 'none' })}
-            />
-          ) : null}
-        </View>
-      </View>
+      <PhotoField photo={photo} onChange={setPhoto} onError={setError} attachedTo="this check-in" />
 
       {error ? (
         <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
@@ -317,45 +213,11 @@ function SheetBody({
         ) : null}
         <Button label="Cancel" tone="plain" block disabled={busy} onPress={onClose} />
       </View>
-    </ScrollView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: {
-    flex: 1,
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(20, 18, 43, 0.6)',
-  },
-  backdropNarrow: {
-    justifyContent: 'flex-end',
-  },
-  backdropWide: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: space.xl,
-  },
-  sheet: {
-    maxHeight: '92%',
-    borderWidth: border.width,
-  },
-  sheetNarrow: {
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderBottomWidth: 0,
-  },
-  sheetWide: {
-    width: '100%',
-    maxWidth: 460,
-    borderRadius: radius.xl,
-  },
-  body: {
-    gap: space.lg,
-    padding: space.lg,
-    paddingBottom: 0,
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -395,23 +257,6 @@ const styles = StyleSheet.create({
     fontSize: 26,
     borderRadius: radius.md,
     borderWidth: border.width,
-  },
-  photoFrame: {
-    aspectRatio: 4 / 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    borderRadius: radius.lg,
-    borderWidth: border.width,
-  },
-  photo: {
-    width: '100%',
-    height: '100%',
-  },
-  photoActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: space.sm,
   },
   actions: {
     gap: space.sm,
