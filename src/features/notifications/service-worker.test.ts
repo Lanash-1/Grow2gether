@@ -12,18 +12,19 @@ type Shown = {
 };
 type Client = { url: string; focused: boolean; messages: unknown[] };
 
-function worker(windows: string[] = []) {
+function worker(windows: string[] = [], scope = 'https://grow.example/') {
   const listeners = new Map<string, (event: unknown) => void>();
   const shown: Shown[] = [];
   const opened: string[] = [];
   const clients: Client[] = windows.map((url) => ({ url, focused: false, messages: [] }));
 
   const self = {
-    location: { origin: 'https://grow.example' },
+    location: { origin: new URL(scope).origin },
     addEventListener: (name: string, listener: (event: unknown) => void) =>
       listeners.set(name, listener),
     skipWaiting: () => {},
     registration: {
+      scope,
       showNotification: async (title: string, options: Shown['options']) => {
         shown.push({ title, options });
       },
@@ -95,6 +96,7 @@ test('a push is shown with its text, and remembers what to open', async () => {
   // Tagged by notification, so the same one sent twice shows once.
   assert.equal(sw.shown[0].options.tag, 'n1');
   assert.deepEqual(plain(sw.shown[0].options.data), data);
+  assert.equal(sw.shown[0].options.icon, 'https://grow.example/icons/icon-192.png');
 });
 
 test('a push that cannot be read still shows something', async () => {
@@ -124,6 +126,25 @@ test('clicking a notification brings the open app forward and tells it where to 
 test('with the app closed, clicking a notification opens the inbox', async () => {
   const sw = worker(['https://other.example/']);
   assert.equal(await sw.click({ type: 'chat', circleId: 'c1' }), true);
-  assert.deepEqual(sw.opened, ['/inbox']);
+  assert.deepEqual(sw.opened, ['https://grow.example/inbox']);
   assert.equal(sw.clients[0].focused, false);
+});
+
+test('served under a path of a site, the worker keeps to its own app', async () => {
+  const scope = 'https://pages.example/grow/';
+  // Another app on the same site is not this one.
+  const sw = worker(['https://pages.example/other-app/', 'https://pages.example/grow/circles'], scope);
+
+  await sw.push({ title: 'Hello', body: '', data: {} });
+  assert.equal(sw.shown[0].options.icon, 'https://pages.example/grow/icons/icon-192.png');
+
+  await sw.click({ type: 'chat', circleId: 'c1' });
+  const [other, app] = sw.clients;
+  assert.equal(other.focused, false);
+  assert.equal(app.focused, true);
+
+  const closed = worker(['https://pages.example/other-app/'], scope);
+  await closed.click({ type: 'chat', circleId: 'c1' });
+  assert.deepEqual(closed.opened, ['https://pages.example/grow/inbox']);
+  assert.equal(closed.clients[0].focused, false);
 });

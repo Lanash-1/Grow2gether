@@ -26,9 +26,17 @@ keystore="$(cd "$(dirname "$keystore")" && pwd)/$(basename "$keystore")"
 if [[ ! -f google-services.json ]]; then
   echo "Note: google-services.json is missing, so this build cannot receive pushes." >&2
 fi
-if ! grep -qs '^EXPO_PUBLIC_WEB_URL=https://' .env.production.local .env.production 2>/dev/null; then
-  echo "Note: no https EXPO_PUBLIC_WEB_URL in .env.production.local; invite links in this build" >&2
-  echo "      will point at whatever .env.local says." >&2
+# Build with the release values, whatever .env.local says on this machine:
+# what is already in the environment wins over every .env file.
+set -a
+# shellcheck disable=SC1091
+[[ -f .env.production ]] && source .env.production
+# shellcheck disable=SC1091
+[[ -f .env.production.local ]] && source .env.production.local
+set +a
+if [[ "${EXPO_PUBLIC_WEB_URL:-}" != https://* ]]; then
+  echo "Note: EXPO_PUBLIC_WEB_URL is not an https address, so invite links made in this" >&2
+  echo "      build will not open the web app. Set it in .env.production." >&2
 fi
 
 read -r -s -p "Keystore password: " store_password; echo

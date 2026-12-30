@@ -11,7 +11,7 @@ Text and answers for the Play Console, written to match what the app does. Chang
 | Category | Health & Fitness |
 | Tags | Habit tracker, Productivity, Self-improvement |
 | Contact email | the address in `EXPO_PUBLIC_CONTACT_EMAIL` |
-| Privacy policy | `<web address>/privacy` |
+| Privacy policy | https://lanash-1.github.io/Grow2gether/privacy |
 
 ### Full description
 
@@ -53,7 +53,7 @@ In `store/`: `feature-graphic.png` (1024 x 500) and phone screenshots (1080 x 21
 | Content rating | Questionnaire: users can interact and share text and photos within private groups; no public content |
 | Target audience | 13 and over |
 | News app, health app, financial features, government app | No |
-| Account deletion address | `<web address>/delete-account` |
+| Account deletion address | https://lanash-1.github.io/Grow2gether/delete-account |
 
 ## Data safety
 

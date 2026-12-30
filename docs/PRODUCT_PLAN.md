@@ -491,4 +491,4 @@ These were filled in to complete the plan and are easy to change now:
 - The privacy policy says the app is not meant for children under 13.
 - English only.
 - One production Supabase project plus local development; no staging project.
-- The web app starts on a free hosting subdomain.
+- The web app is hosted on GitHub Pages, under the repository's name, and published on every push to `main`.

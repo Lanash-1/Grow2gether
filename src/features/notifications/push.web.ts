@@ -21,7 +21,8 @@ export type PushStatus = 'on' | 'off' | 'blocked' | 'unavailable';
 
 /** The project's public VAPID key; browsers subscribe with it. */
 const SERVER_KEY = keyBytes(process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? '');
-const WORKER = '/sw.js';
+// The app may be served under a path of its site rather than at the root.
+const WORKER = `${process.env.EXPO_BASE_URL ?? ''}/sw.js`;
 /** What the service worker posts when a notification is clicked while the app is open. */
 const OPEN_MESSAGE = 'grow2gether:open-notification';
 

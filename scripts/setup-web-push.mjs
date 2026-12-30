@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = join(root, '.env.local');
+const releaseEnvFile = join(root, '.env.production');
 const PUBLIC_NAME = 'EXPO_PUBLIC_VAPID_PUBLIC_KEY';
 
 function fail(message) {
@@ -80,14 +81,23 @@ try {
 }
 
 const line = `${PUBLIC_NAME}=${publicKey}`;
-writeFileSync(
-  envFile,
-  existing
-    ? env.replace(new RegExp(`^${PUBLIC_NAME}=.*$`, 'm'), line)
-    : `${env}${env === '' || env.endsWith('\n') ? '' : '\n'}${line}\n`,
-);
+/** Sets the public key in an env file, replacing an earlier one. */
+function writeKey(file) {
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  writeFileSync(
+    file,
+    new RegExp(`^${PUBLIC_NAME}=`, 'm').test(text)
+      ? text.replace(new RegExp(`^${PUBLIC_NAME}=.*$`, 'm'), line)
+      : `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}${line}\n`,
+  );
+}
+writeKey(envFile);
+// The released web app is built from this file, which is committed. The
+// public key is meant to be public; the private one never leaves Supabase.
+writeKey(releaseEnvFile);
 
 console.log('Web push is set up.');
-console.log('- The public key is in .env.local. Restart the dev server, or rebuild the web app, to pick it up.');
+console.log('- The public key is in .env.local and .env.production.');
+console.log('  Restart the dev server to pick it up, and commit .env.production so that');
+console.log('  the published web app is built with it.');
 console.log('- The private key and the contact are in the Supabase project as function secrets.');
-console.log('- Set the same public key wherever the web app is built for release.');

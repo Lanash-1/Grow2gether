@@ -80,7 +80,7 @@ Browsers get pushes through the standard Web Push API: a small service worker (`
 node scripts/setup-web-push.mjs --subject mailto:you@example.com
 ```
 
-It writes the public key to `.env.local` as `EXPO_PUBLIC_VAPID_PUBLIC_KEY` and stores the private key as a secret of the Edge Function, without printing it. The subject is a contact the push services (Google, Mozilla, Apple, Microsoft) can use if something goes wrong. Restart the dev server afterwards, and set the same public key wherever the web app is built for release.
+It writes the public key to `.env.local` and `.env.production` as `EXPO_PUBLIC_VAPID_PUBLIC_KEY` and stores the private key as a secret of the Edge Function, without printing it. The subject is a contact the push services (Google, Mozilla, Apple, Microsoft) can use if something goes wrong. Restart the dev server afterwards, and commit `.env.production` so the published web app is built with the key.
 
 Without the key the web app runs with no push, and says so under Me > Notifications. Browsers allow push only on https or `localhost`, not in private windows, and on an iPhone only once the app is added to the Home Screen (which the web manifest in `public/` makes possible).
 
@@ -104,7 +104,7 @@ To try it on the Android emulator: `adb shell cmd connectivity airplane-mode ena
 
 ## Release
 
-Values for a release go in `.env.production.local` (git-ignored, same keys as `.env.example`). Release builds read it before `.env.local`, so what is set there wins. At least `EXPO_PUBLIC_WEB_URL` differs: the address the web app is served from.
+Release builds are made with the values in `.env.production`, which is committed and holds public values only: the Supabase address and publishable key, the Google client ID and the address the web app is served from. A git-ignored `.env.production.local` overrides it.
 
 Before the first release:
 
@@ -130,11 +130,15 @@ The listing text, the answers for the data safety form and the store graphics ar
 
 ### Web
 
-```sh
-npx expo export --platform web   # writes dist/
-```
+The web app is published on GitHub Pages by `.github/workflows/pages.yml` on every push to `main`, at `https://<owner>.github.io/<repository>` (Pages must be switched on once, with "GitHub Actions" as its source, under the repository's Settings > Pages). The privacy policy is at `/privacy` and account deletion at `/delete-account`: the two addresses the Play Console asks for.
 
-Serve `dist/` from any static host over https, with every path that is not a file answered by `index.html` (the app does its own routing), and `sw.js` not cached for long. Then add the address to the Web OAuth client's authorized JavaScript origins and set it as `EXPO_PUBLIC_WEB_URL` for the next builds of both apps, so invite links point at it. The privacy policy is then at `/privacy` and account deletion at `/delete-account`: the two addresses the Play Console asks for.
+GitHub Pages only serves files, and serves the app under the repository's name instead of at the root of the site. The workflow therefore builds with `EXPO_WEB_BASE_PATH` and then runs `scripts/prepare-static-host.mjs`, which points the page's own links at that path, writes `404.html` so that any other address still opens the app on the right screen, and gives the sign-in, privacy and deletion pages files of their own so the host answers "found" for them. An invite link is answered with the not-found status but shows the invite all the same.
+
+What the build is made with is in `.env.production`, which is committed: public values only. The contact address shown on the privacy page comes from the repository variable `EXPO_PUBLIC_CONTACT_EMAIL` (Settings > Secrets and variables > Actions > Variables), so that it is not in the code.
+
+The address the app is served from must be among the Web OAuth client's authorized JavaScript origins in Google Cloud (for GitHub Pages: `https://<owner>.github.io`), or Google sign-in does not work there.
+
+To host it elsewhere: `npx expo export --platform web` writes `dist/`. Serve it over https with every path that is not a file answered by `index.html`, and set the address as `EXPO_PUBLIC_WEB_URL` in `.env.production`.
 
 The icons are drawn from `assets/brand/icon.svg`; `python3 scripts/render-icons.py` renders them again after a change.
 
