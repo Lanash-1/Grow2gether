@@ -24,6 +24,7 @@ import {
 import { CircleBadge } from '@/features/circles/circle-badge';
 import { CircleBoard } from '@/features/circles/circle-board';
 import { CircleUnavailable } from '@/features/circles/circle-unavailable';
+import { CircleFeed } from '@/features/feed/circle-feed';
 import { useSharedHabits } from '@/features/habits/api';
 import { useToday } from '@/features/habits/use-today';
 import { deviceTimezone } from '@/features/profile/api';
@@ -45,7 +46,7 @@ export default function CircleScreen() {
   const removeMember = useRemoveMember();
   const transferOwnership = useTransferOwnership();
   const shared = useSharedHabits(useToday(deviceTimezone()));
-  const [view, setView] = useState<'board' | 'members'>('board');
+  const [view, setView] = useState<'board' | 'feed' | 'members'>('board');
   const [menuFor, setMenuFor] = useState<CircleMember | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -114,6 +115,7 @@ export default function CircleScreen() {
         tone="sky"
         options={[
           { value: 'board', label: 'Today' },
+          { value: 'feed', label: 'Feed' },
           { value: 'members', label: 'Members' },
         ]}
       />
@@ -131,6 +133,8 @@ export default function CircleScreen() {
         ) : shared.data ? (
           <CircleBoard circle={circle} habits={shared.data} userId={userId} />
         ) : null
+      ) : view === 'feed' ? (
+        <CircleFeed circle={circle} userId={userId} />
       ) : (
         <Card>
           <View style={styles.members}>

@@ -98,9 +98,10 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 
 ### 3.7 Feed, reactions, comments, chat
 - One feed per circle, updating live.
-- Emoji reactions and text comments on any event.
+- Emoji reactions (👏 🔥 💪 ❤️ 😂 🎉) and text comments on any event. Holding a reaction shows who gave it. A comment can be removed by its author or by the circle's owner.
+- A check-in is posted when it completes the habit, with its note and photo. Undoing it takes the post away.
 - One text-only chat thread per circle. Chat notifications are batched and can be muted per circle.
-- Streak endings are posted gently ("Ravi's 12-day streak ended — send a cheer") so the circle can respond.
+- Streak endings are posted gently ("Ravi's 12-day streak ended — send a cheer") so the circle can respond. Only streaks of three or more are posted, and only once they can no longer be saved by adding yesterday late.
 
 ### 3.8 Streaks
 - Daily and weekday habits: consecutive scheduled days completed. Unscheduled days never break a streak.
@@ -269,7 +270,7 @@ Expo Push → FCM (Android)        Web Push (browsers)
 | `checkins` | One row per habit per local date: value, note, photo path |
 | `goals`, `goal_milestones`, `goal_updates`, `goal_shares` | Long-term goals and their progress |
 | `challenges` | Shared habit template belonging to a circle |
-| `feed_events` | Per-circle timeline entries |
+| `feed_events` | Per-circle timeline entries, written by database triggers and by an hourly job that looks for ended streaks |
 | `reactions`, `comments` | Responses to feed events |
 | `messages` | Circle chat |
 | `nudges` | Who nudged whom, about which habit, on which date |
@@ -413,7 +414,8 @@ These were filled in to complete the plan and are easy to change now:
 - At most 50 active habits per person, and at most 5 reminder times per habit.
 - Weekday habits take check-ins only on their days. Weekly habits take them any day.
 - Check-in photos are shrunk to 1280 pixels on the long side before upload.
-- Streak endings are posted to the feed.
+- Streak endings are posted to the feed, for streaks of three or more.
+- Comments are limited to 500 characters.
 - Chat is text only.
 - All reminders are sent by the server rather than scheduled on the device.
 - English only.

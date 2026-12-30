@@ -179,6 +179,109 @@ export type Database = {
           },
         ]
       }
+      comments: {
+        Row: {
+          body: string
+          created_at: string
+          event_id: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          event_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          event_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "feed_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feed_events: {
+        Row: {
+          actor_id: string
+          checkin_id: string | null
+          circle_id: string
+          created_at: string
+          data: NonNullable<Json>
+          habit_id: string | null
+          id: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          checkin_id?: string | null
+          circle_id: string
+          created_at?: string
+          data?: NonNullable<Json>
+          habit_id?: string | null
+          id?: string
+          kind: string
+        }
+        Update: {
+          actor_id?: string
+          checkin_id?: string | null
+          circle_id?: string
+          created_at?: string
+          data?: NonNullable<Json>
+          habit_id?: string | null
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_events_checkin_id_fkey"
+            columns: ["checkin_id"]
+            isOneToOne: false
+            referencedRelation: "checkins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_events_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_events_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       habit_shares: {
         Row: {
           circle_id: string
@@ -217,6 +320,7 @@ export type Database = {
         Row: {
           best_streak: number
           current_streak: number
+          end_handled_for: string | null
           habit_id: string
           last_completed_date: string | null
           streak_end: string | null
@@ -227,6 +331,7 @@ export type Database = {
         Insert: {
           best_streak?: number
           current_streak?: number
+          end_handled_for?: string | null
           habit_id: string
           last_completed_date?: string | null
           streak_end?: string | null
@@ -236,6 +341,7 @@ export type Database = {
         Update: {
           best_streak?: number
           current_streak?: number
+          end_handled_for?: string | null
           habit_id?: string
           last_completed_date?: string | null
           streak_end?: string | null
@@ -355,11 +461,64 @@ export type Database = {
         }
         Relationships: []
       }
+      reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          event_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          event_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          event_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reactions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "feed_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      add_comment: {
+        Args: { p_body: string; p_event_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          event_id: string
+          id: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "comments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       check_in: {
         Args: {
           p_date: string
@@ -448,6 +607,7 @@ export type Database = {
         }
       }
       delete_circle: { Args: { p_circle_id: string }; Returns: undefined }
+      delete_comment: { Args: { p_comment_id: string }; Returns: undefined }
       join_circle: {
         Args: { p_code: string }
         Returns: {
@@ -511,6 +671,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      toggle_reaction: {
+        Args: { p_emoji: string; p_event_id: string }
+        Returns: boolean
       }
       transfer_circle_ownership: {
         Args: { p_circle_id: string; p_user_id: string }

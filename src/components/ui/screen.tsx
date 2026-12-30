@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout, space } from '@/theme/tokens';
@@ -35,42 +35,46 @@ export function Screen({ title, subtitle, leading, action, back, children }: Scr
   const router = useRouter();
 
   return (
-    <ScrollView
-      // The inset sits outside the scrolling content so text never slides under the status bar.
-      style={{ flex: 1, backgroundColor: theme.bg, marginTop: insets.top }}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: wide ? space.xxl : space.lg,
-          paddingBottom: space.xxl,
-          paddingHorizontal: wide ? space.xxl : space.lg,
-        },
-      ]}>
-      <View style={styles.column}>
-        {back ? (
-          <IconButton
-            label="Back"
-            icon={<ChevronLeft size={24} color={theme.text} strokeWidth={2.5} />}
-            onPress={() => router.dismissTo(back)}
-          />
-        ) : null}
-        <View style={styles.header}>
-          {leading}
-          <View style={styles.headerText}>
-            <AppText variant="display" accessibilityRole="header">
-              {title}
-            </AppText>
-            {subtitle ? (
-              <AppText variant="body" soft>
-                {subtitle}
+    // Shrinks the page above the keyboard, so a field being typed in stays in view.
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: theme.bg }}>
+      <ScrollView
+        // The inset sits outside the scrolling content so text never slides under the status bar.
+        style={{ flex: 1, marginTop: insets.top }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: wide ? space.xxl : space.lg,
+            paddingBottom: space.xxl,
+            paddingHorizontal: wide ? space.xxl : space.lg,
+          },
+        ]}>
+        <View style={styles.column}>
+          {back ? (
+            <IconButton
+              label="Back"
+              icon={<ChevronLeft size={24} color={theme.text} strokeWidth={2.5} />}
+              onPress={() => router.dismissTo(back)}
+            />
+          ) : null}
+          <View style={styles.header}>
+            {leading}
+            <View style={styles.headerText}>
+              <AppText variant="display" accessibilityRole="header">
+                {title}
               </AppText>
-            ) : null}
+              {subtitle ? (
+                <AppText variant="body" soft>
+                  {subtitle}
+                </AppText>
+              ) : null}
+            </View>
+            {action}
           </View>
-          {action}
+          {children}
         </View>
-        {children}
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
