@@ -7,6 +7,7 @@ import type { CharacterDef } from '../types';
 /** A round seedling with two leaves growing from its head. */
 export const sprout: CharacterDef = {
   name: 'Sprout',
+  blurb: 'A seedling with big plans.',
   defaultColor: 'leaf',
   face: { eyeY: 118, eyeDx: 22, mouthY: 142 },
   accessoryPivot: { x: 100, y: 56 },

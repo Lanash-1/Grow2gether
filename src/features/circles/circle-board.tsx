@@ -19,6 +19,7 @@ import { nudgeMark, useSentNudges } from '@/features/nudges/api';
 import { NudgeSheet, type NudgeTarget } from '@/features/nudges/nudge-sheet';
 import { deviceTimezone } from '@/features/profile/api';
 import { localDateIn } from '@/lib/dates';
+import { useJustRose } from '@/lib/use-just-rose';
 import { border, palette, radius, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -38,6 +39,8 @@ export function CircleBoard({ circle, habits, userId }: CircleBoardProps) {
   const myToday = entries.find((entry) => entry.member.user_id === userId)?.today;
   const { data: sentNudges } = useSentNudges(userId, myToday ?? localDateIn(deviceTimezone()));
   const [nudging, setNudging] = useState<NudgeTarget | null>(null);
+  // The person's own buddy cheers for a moment after they nudge someone.
+  const cheering = useJustRose(sentNudges ? sentNudges.size : null, 3200);
 
   return (
     <View style={styles.board}>
@@ -47,6 +50,7 @@ export function CircleBoard({ circle, habits, userId }: CircleBoardProps) {
           entry={entry}
           circleId={circle.id}
           isMe={entry.member.user_id === userId}
+          cheering={cheering && entry.member.user_id === userId}
           sentNudges={sentNudges}
           onNudge={setNudging}
         />
@@ -60,15 +64,18 @@ type MemberCardProps = {
   entry: MemberDay;
   circleId: string;
   isMe: boolean;
+  /** Shows the buddy cheering, whatever its day looks like. */
+  cheering: boolean;
   /** Marks of the nudges the signed-in person already sent; undefined while loading. */
   sentNudges: ReadonlySet<string> | undefined;
   onNudge: (target: NudgeTarget) => void;
 };
 
-function MemberCard({ entry, circleId, isMe, sentNudges, onNudge }: MemberCardProps) {
+function MemberCard({ entry, circleId, isMe, cheering, sentNudges, onNudge }: MemberCardProps) {
   const theme = useTheme();
   const { member, day } = entry;
   const { profile } = member;
+  const mood = cheering ? 'cheering' : day.mood;
 
   return (
     <Card>
@@ -77,9 +84,9 @@ function MemberCard({ entry, circleId, isMe, sentNudges, onNudge }: MemberCardPr
           <Character
             kind={profile.character_kind as CharacterKind}
             color={profile.character_color as AccentName}
-            mood={day.mood}
+            mood={mood}
             size={60}
-            label={`${profile.character_name}, ${day.mood.replace('_', ' ')}`}
+            label={profile.character_name}
           />
           <View style={styles.headerText}>
             <View style={styles.name}>

@@ -4,6 +4,7 @@ import type { Database, Tables } from '@/lib/database.types';
 import { addDays, weekStart, type LocalDate } from '@/lib/dates';
 import { queryClient } from '@/lib/query';
 import { getSupabase } from '@/lib/supabase';
+import { refreshXp } from '@/features/xp/api';
 import type { AccentName } from '@/theme/tokens';
 
 export type Habit = Tables<'habits'>;
@@ -107,6 +108,8 @@ export function useHabitDetail(habitId: string | undefined, since: LocalDate) {
 }
 
 function refreshHabits() {
+  // Checking in, undoing and changing what is planned all move XP.
+  refreshXp();
   return queryClient.invalidateQueries({ queryKey: habitsKey });
 }
 

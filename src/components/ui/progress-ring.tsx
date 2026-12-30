@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
+import { useEased } from '@/lib/use-eased';
 import { accents, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -17,7 +19,9 @@ export type ProgressRingProps = {
   children?: ReactNode;
 };
 
-/** A ring that fills clockwise from the top. */
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/** A ring that fills clockwise from the top, and glides when its progress changes. */
 export function ProgressRing({
   progress,
   size = 96,
@@ -30,6 +34,11 @@ export function ProgressRing({
   const clamped = Math.min(1, Math.max(0, progress));
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
+  const shown = useEased(clamped);
+  // One dash as long as the ring, slid back to uncover the part that is done.
+  const fillProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * (1 - shown.get()),
+  }));
 
   return (
     <View
@@ -48,14 +57,15 @@ export function ProgressRing({
           fill="none"
         />
         {clamped > 0 ? (
-          <Circle
+          <AnimatedCircle
             cx={size / 2}
             cy={size / 2}
             r={radius}
             stroke={accents[tone].face}
             strokeWidth={thickness}
             strokeLinecap="round"
-            strokeDasharray={`${circumference * clamped} ${circumference}`}
+            strokeDasharray={`${circumference} ${circumference}`}
+            animatedProps={fillProps}
             fill="none"
           />
         ) : null}

@@ -43,6 +43,9 @@ export default function MeScreen() {
       </Card>
 
       <View style={styles.actions}>
+        <Link href="/me/buddy" asChild>
+          <Button label="Change buddy" tone="grape" />
+        </Link>
         <Link href="/habits" asChild>
           <Button label="My habits" tone="leaf" />
         </Link>

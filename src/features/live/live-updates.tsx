@@ -46,6 +46,13 @@ function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[]
       return [feedKey, leaderboardKey];
     case 'xp':
       return [profilesKey, xpKey];
+    case 'profile':
+      // The person changed their name or buddy on another device.
+      return [profilesKey];
+    case 'people':
+      // Someone in the circle changed their name or buddy, which is shown
+      // wherever they are.
+      return [circlesKey, habitsKey, feedKey, challengesKey, inboxKey];
     case 'inbox':
       return [inboxKey];
     default:

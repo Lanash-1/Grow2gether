@@ -24,6 +24,7 @@ import { useToday } from '@/features/habits/use-today';
 import { useMyProfile, useSyncTimezone, type Profile } from '@/features/profile/api';
 import { addDays, formatDay, localHourIn, type LocalDate } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
+import { useJustRose } from '@/lib/use-just-rose';
 import { palette, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -50,11 +51,17 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
   const [problem, setProblem] = useState<string | null>(null);
 
   const active = (habits.data ?? []).filter((habit) => !habit.archived_at);
-  const { todo, done, extra, missed, expected, allDone, mood } = summarizeDay(
+  const { todo, done, extra, missed, expected, allDone, mood: dayMood } = summarizeDay(
     active,
     today,
     localHourIn(profile.timezone),
   );
+
+  // A habit just finished is celebrated for a moment, whatever the rest of
+  // the day looks like. Unknown until the habits have loaded, so opening the
+  // app on a day with habits already done celebrates nothing.
+  const hopping = useJustRose(habits.data ? done.length : null);
+  const mood = hopping ? 'celebrating' : dayMood;
 
   const headline =
     expected === 0
@@ -67,9 +74,9 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
       ? `${profile.character_name} is taking it easy.`
       : allDone
         ? `${profile.character_name} is proud of you.`
-        : mood === 'worried'
+        : dayMood === 'worried'
           ? `${profile.character_name} is getting nervous. Still time!`
-          : mood === 'fired_up'
+          : dayMood === 'fired_up'
             ? `${profile.character_name} is fired up. Keep the streak going!`
           : todo.length === 1
             ? 'One more to go.'
@@ -154,7 +161,7 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
                 color={profile.character_color as AccentName}
                 mood={mood}
                 size={104}
-                label={`${profile.character_name}, ${mood.replace('_', ' ')}`}
+                label={profile.character_name}
               />
               <View style={styles.heroText}>
                 <AppText variant="heading" color={allDone ? theme.onAccent : undefined}>

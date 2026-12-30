@@ -162,20 +162,33 @@ Generated every Monday at 08:00 in the circle's timezone and posted to the feed 
 The post is the circle's own, so it has no author; members can react to it and comment on it. Each member's notification carries their own result and opens last week's board.
 
 ### 3.12 Characters
-- A cast of eight original creatures built from simple vector shapes: Sprout, Pebble, Ember, Drop, Puff, Spike, Cap, Nova.
-- Six color variants each.
+- A cast of eight original creatures built from simple vector shapes: Sprout, Pebble, Ember, Drop, Puff, Spike, Cap, Nova. Each is a body and one accessory that sways; the face, the moods and all motion are shared, so every character can feel everything.
+- Six color variants each. Each character has a color of its own that it comes in until the person picks another.
+- A person chooses their character, its color and its name at onboarding and can change all three, and their own name, from the Me tab. A change shows for their circles straight away.
 - Six moods, derived from the person's state:
 
 | Mood | Shown when |
 |---|---|
 | Idle | Default |
-| Celebrating | Just after a check-in |
+| Celebrating | Everything planned today is done, and for a moment after each check-in |
 | Fired up | A streak of 7 or more is alive |
 | Worried | Habits still pending late in the day |
 | Down | Missed a scheduled habit yesterday |
-| Cheering | While sending a reaction or nudge |
+| Cheering | For a moment after the person nudges someone |
 
 - Characters appear on Today, circle boards, the feed, the leaderboard podium and profiles.
+- Characters hold still for people who have asked their device for less motion.
+
+### 3.12a Celebrations
+What a person earns is celebrated wherever in the app they are, driven by the XP ledger rather than by the screen they happen to be on:
+
+| Earned | Shown |
+|---|---|
+| Any XP | A toast with the amount and what it was for |
+| Everything planned for the day done | Confetti |
+| A streak milestone, an achieved goal, a new level | A dialog with the person's buddy celebrating under confetti |
+
+Only what arrives while the app is open is celebrated; nothing is replayed at the next launch. XP lost and earned again does not celebrate the same level twice in a session. Confetti is skipped for people who have asked for less motion.
 
 ### 3.13 Circles and invites
 - Invite link `https://<domain>/join/<code>`, an 8-character code, and a QR code encoding the same link.
@@ -234,7 +247,7 @@ Mobile uses five bottom tabs. Web uses the same routes with a left sidebar and t
 | Circles | Circle list; circle detail with Board, Feed, Ranks (the leaderboard), Challenges, Members and a chat button; invite sheet; QR scanner; challenge detail; member profile |
 | Goals | Goal list, goal detail, create and edit, progress update sheet |
 | Inbox | Notification list |
-| Me | Profile, character picker, XP history, settings, a link to the habit list |
+| Me | Profile, buddy editor (character, color and names), XP history, notification settings, a link to the habit list |
 
 Other: onboarding flow, join-by-link landing page, privacy policy, account deletion page.
 

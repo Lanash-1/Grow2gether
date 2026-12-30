@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import AppTabs from '@/components/app-tabs';
+import { Celebrations } from '@/features/celebrations/celebrations';
 import { usePendingInvite } from '@/features/circles/invite';
 import { LiveUpdates } from '@/features/live/live-updates';
 import { PushSetup } from '@/features/notifications/push';
@@ -20,6 +21,7 @@ export default function TabsLayout() {
       <LiveUpdates />
       <PushSetup />
       <AppTabs />
+      <Celebrations />
     </>
   );
 }

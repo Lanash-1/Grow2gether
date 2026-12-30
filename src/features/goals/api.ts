@@ -4,6 +4,7 @@ import type { Database, Tables } from '@/lib/database.types';
 import type { LocalDate } from '@/lib/dates';
 import { queryClient } from '@/lib/query';
 import { getSupabase } from '@/lib/supabase';
+import { refreshXp } from '@/features/xp/api';
 import type { AccentName } from '@/theme/tokens';
 
 export type Goal = Tables<'goals'>;
@@ -59,6 +60,8 @@ export function useGoalUpdates(goalId: string | undefined) {
 }
 
 function refreshGoals() {
+  // Milestones and achieved goals earn XP.
+  refreshXp();
   return queryClient.invalidateQueries({ queryKey: goalsKey });
 }
 

@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/app-text';
+import { useEased } from '@/lib/use-eased';
 import { accents, border, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -15,6 +17,9 @@ export function LevelMeter({ xp }: LevelMeterProps) {
   const theme = useTheme();
   const level = levelForXp(xp);
   const percent = Math.round(level.progress * 100);
+  // The fill glides as XP arrives.
+  const shown = useEased(level.progress, 700);
+  const fillStyle = useAnimatedStyle(() => ({ width: `${shown.get() * 100}%` }));
 
   return (
     <View style={styles.root}>
@@ -30,7 +35,7 @@ export function LevelMeter({ xp }: LevelMeterProps) {
         style={[styles.track, { backgroundColor: theme.surfaceAlt, borderColor: theme.outline }]}
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: 100, now: percent }}>
-        <View style={[styles.fill, { backgroundColor: accents.sun.face, width: `${percent}%` }]} />
+        <Animated.View style={[styles.fill, { backgroundColor: accents.sun.face }, fillStyle]} />
       </View>
       <AppText variant="small" soft>
         {level.xpToNext === null ? 'Top level reached.' : `${level.xpToNext} XP to the next level.`}

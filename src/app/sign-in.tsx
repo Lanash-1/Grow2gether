@@ -40,7 +40,11 @@ export default function SignInScreen() {
         { paddingTop: space.xxl, paddingBottom: insets.bottom + space.xxl },
       ]}>
       <View style={styles.column}>
-        <Character mood="cheering" size={200} label="Sprout" />
+        <View style={styles.cast} accessible accessibilityRole="image" accessibilityLabel="Buddies">
+          <Character kind="drop" mood="idle" size={76} />
+          <Character kind="sprout" mood="cheering" size={160} />
+          <Character kind="nova" mood="celebrating" size={76} />
+        </View>
         <View style={styles.titles}>
           <AppText variant="display" center accessibilityRole="header">
             Grow2gether
@@ -80,6 +84,11 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
+  cast: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
   content: {
     flexGrow: 1,
     alignItems: 'center',

@@ -8,15 +8,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Character } from '@/characters/character';
+import { CHARACTERS } from '@/characters/defs';
+import type { CharacterKind } from '@/characters/types';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ColorSwatches } from '@/components/ui/color-swatches';
 import { TextField } from '@/components/ui/text-field';
 import { signOut } from '@/features/auth/actions';
 import { useSession } from '@/features/auth/session';
 import { useCreateProfile } from '@/features/profile/api';
+import { BuddyEditor } from '@/features/profile/buddy-editor';
 import { palette, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -30,7 +30,10 @@ export default function OnboardingScreen() {
   const googleName = user?.user_metadata?.full_name ?? user?.user_metadata?.name;
 
   const nameField = useRef<ComponentRef<typeof TextInput>>(null);
-  const [color, setColor] = useState<AccentName>('leaf');
+  const [kind, setKind] = useState<CharacterKind>('sprout');
+  // Until the person picks a color, each character comes in its own.
+  const [pickedColor, setPickedColor] = useState<AccentName | null>(null);
+  const color = pickedColor ?? CHARACTERS[kind].defaultColor;
   const [buddyName, setBuddyName] = useState('');
   const [displayName, setDisplayName] = useState(typeof googleName === 'string' ? googleName : '');
 
@@ -42,7 +45,7 @@ export default function OnboardingScreen() {
     createProfile.mutate({
       userId: user.id,
       displayName: displayName.trim(),
-      characterKind: 'sprout',
+      characterKind: kind,
       characterName: buddyName.trim(),
       characterColor: color,
     });
@@ -62,28 +65,25 @@ export default function OnboardingScreen() {
         <View style={styles.column}>
           <View style={styles.titles}>
             <AppText variant="display" center accessibilityRole="header">
-              Meet your buddy
+              Choose your buddy
             </AppText>
             <AppText variant="body" soft center>
               It celebrates when you show up and worries when you do not. Your circle sees it too.
             </AppText>
           </View>
 
-          <Card>
-            <View style={styles.stage}>
-              <Character
-                color={color}
-                mood={buddyName.trim() ? 'cheering' : 'idle'}
-                size={180}
-                label={buddyName.trim() || 'Your buddy'}
-              />
-              <ColorSwatches value={color} onChange={setColor} />
-            </View>
-          </Card>
+          <BuddyEditor
+            kind={kind}
+            color={color}
+            onKindChange={setKind}
+            onColorChange={setPickedColor}
+            mood={buddyName.trim() ? 'cheering' : 'idle'}
+            name={buddyName.trim()}
+          />
 
           <TextField
             label="Buddy's name"
-            placeholder="Sprouty, Leafy, Mr. Bean..."
+            placeholder={`What will you call your ${CHARACTERS[kind].name}?`}
             value={buddyName}
             onChangeText={setBuddyName}
             maxLength={24}
@@ -141,11 +141,6 @@ const styles = StyleSheet.create({
   },
   titles: {
     gap: space.sm,
-  },
-  stage: {
-    alignItems: 'center',
-    gap: space.lg,
-    paddingVertical: space.md,
   },
   footer: {
     flexDirection: 'row',

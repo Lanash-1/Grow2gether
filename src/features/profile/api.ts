@@ -65,6 +65,40 @@ export function useCreateProfile() {
   });
 }
 
+export type ProfileChanges = {
+  userId: string;
+  displayName: string;
+  characterKind: CharacterKind;
+  characterName: string;
+  characterColor: AccentName;
+};
+
+/** Changes the person's name and their buddy. */
+export function useUpdateProfile() {
+  return useMutation({
+    mutationFn: async (input: ProfileChanges): Promise<Profile> => {
+      const { data, error } = await getSupabase()
+        .from('profiles')
+        .update({
+          display_name: input.displayName,
+          character_kind: input.characterKind,
+          character_name: input.characterName,
+          character_color: input.characterColor,
+        })
+        .eq('id', input.userId)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (profile) => {
+      queryClient.setQueryData(profileKey(profile.id), profile);
+      // The person's own name and buddy are shown among everyone else's.
+      queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== profilesKey[0] });
+    },
+  });
+}
+
 /**
  * Keeps the stored timezone in step with the device. The server decides what
  * "today" is from the profile, so a person who travels needs it updated.

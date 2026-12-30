@@ -4,6 +4,7 @@ import Animated, {
   cancelAnimation,
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -62,7 +63,10 @@ export type CharacterProps = {
   mood?: Mood;
   /** Width and height in pixels. */
   size?: number;
-  /** Turn motion off, for small avatars in long lists. */
+  /**
+   * Turn motion off, for small avatars in long lists. It is always off for
+   * people who have asked their device for less motion.
+   */
   animated?: boolean;
   /** Read out by screen readers, such as the character's name. */
   label?: string;
@@ -77,9 +81,10 @@ export function Character({
   color,
   mood = 'idle',
   size = 120,
-  animated = true,
+  animated: wantsMotion = true,
   label,
 }: CharacterProps) {
+  const animated = !useReducedMotion() && wantsMotion;
   const def = CHARACTERS[kind];
   const accent = accents[color ?? def.defaultColor];
   const colors: CharacterColors = {
@@ -144,7 +149,11 @@ export function Character({
     };
   }, [animated, mood, motion.half, cycle, hop, blink, fx]);
 
-  const { lift, stretch, posture, sway, lean, rock, tremble } = motion;
+  const { lift, stretch, posture, rock, tremble } = motion;
+  const give = def.accessoryGive ?? 1;
+  const sway = motion.sway * give;
+  const lean = motion.lean * give;
+  const hopTilt = 10 * give;
 
   const bodyStyle = useAnimatedStyle(() => {
     const t = cycle.get();
@@ -163,7 +172,7 @@ export function Character({
   const accessoryStyle = useAnimatedStyle(() => {
     const t = cycle.get();
     return {
-      transform: [{ rotate: `${lean + sway * (t * 2 - 1) - 10 * hop.get()}deg` }],
+      transform: [{ rotate: `${lean + sway * (t * 2 - 1) - hopTilt * hop.get()}deg` }],
     };
   });
 
