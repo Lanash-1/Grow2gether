@@ -1,0 +1,79 @@
+import { useEffect } from 'react';
+
+import { useUserId } from '@/features/auth/session';
+import { circlesKey, useCircles } from '@/features/circles/api';
+import { queryClient } from '@/lib/query';
+import { getSupabase } from '@/lib/supabase';
+
+/**
+ * Which cached queries go stale for each kind of change the database
+ * announces. A kind with no entry is ignored, so an older app tolerates
+ * announcements added later.
+ */
+function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[] {
+  switch (kind) {
+    case 'members':
+    case 'circle':
+    case 'circles':
+      return [circlesKey];
+    default:
+      return [];
+  }
+}
+
+function listen(topic: string, circleId: string | null) {
+  const supabase = getSupabase();
+  const channel = supabase
+    .channel(topic, { config: { private: true } })
+    .on('broadcast', { event: 'changed' }, ({ payload }) => {
+      const kind = typeof payload?.kind === 'string' ? payload.kind : '';
+      for (const queryKey of keysFor(kind, circleId)) {
+        queryClient.invalidateQueries({ queryKey });
+      }
+    })
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+/**
+ * Keeps the screen in step with other people. The database announces changes
+ * on a private topic per circle and per person; this listens to the signed-in
+ * person's topics and refetches whatever an announcement names.
+ */
+export function LiveUpdates() {
+  const userId = useUserId();
+  const { data: circles } = useCircles();
+  // A stable string, so the subscriptions are only rebuilt when membership changes.
+  const circleIds = (circles ?? [])
+    .map((c) => c.id)
+    .sort()
+    .join(',');
+
+  useEffect(() => {
+    let stops: (() => void)[] = [];
+    let cancelled = false;
+
+    // Private topics check the person's access token when joining.
+    getSupabase()
+      .realtime.setAuth()
+      .then(() => {
+        if (cancelled) return;
+        stops = [
+          listen(`user:${userId}`, null),
+          ...circleIds
+            .split(',')
+            .filter(Boolean)
+            .map((id) => listen(`circle:${id}`, id)),
+        ];
+      });
+
+    return () => {
+      cancelled = true;
+      stops.forEach((stop) => stop());
+    };
+  }, [userId, circleIds]);
+
+  return null;
+}

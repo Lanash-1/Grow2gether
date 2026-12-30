@@ -1,0 +1,215 @@
+import { Link, useLocalSearchParams } from 'expo-router';
+import { Ellipsis, Settings, UserPlus } from 'lucide-react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Character } from '@/characters/character';
+import type { CharacterKind } from '@/characters/types';
+import { ActionSheet } from '@/components/ui/action-sheet';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { IconButton } from '@/components/ui/icon-button';
+import { Pill } from '@/components/ui/pill';
+import { Screen } from '@/components/ui/screen';
+import { useUserId } from '@/features/auth/session';
+import {
+  useCircle,
+  useRemoveMember,
+  useTransferOwnership,
+  type CircleMember,
+} from '@/features/circles/api';
+import { CircleBadge } from '@/features/circles/circle-badge';
+import { CircleUnavailable } from '@/features/circles/circle-unavailable';
+import { levelForXp } from '@/features/profile/levels';
+import { messageOf } from '@/lib/errors';
+import { space, type AccentName } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+
+const MAX_MEMBERS = 12;
+
+type Pending = { action: 'remove' | 'transfer'; member: CircleMember };
+
+export default function CircleScreen() {
+  const theme = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const userId = useUserId();
+  const { circle, isPending } = useCircle(id);
+
+  const removeMember = useRemoveMember();
+  const transferOwnership = useTransferOwnership();
+  const [menuFor, setMenuFor] = useState<CircleMember | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+
+  if (isPending) return <Screen title="" back="/circles" />;
+  if (!circle) return <CircleUnavailable />;
+
+  const isOwner = circle.owner_id === userId;
+  const count = circle.members.length;
+  const mutation = pending?.action === 'remove' ? removeMember : transferOwnership;
+
+  function confirm() {
+    if (!pending || !circle) return;
+    mutation.mutate(
+      { circleId: circle.id, userId: pending.member.user_id },
+      { onSuccess: () => setPending(null) },
+    );
+  }
+
+  function ask(action: Pending['action']) {
+    if (!menuFor) return;
+    removeMember.reset();
+    transferOwnership.reset();
+    setPending({ action, member: menuFor });
+    setMenuFor(null);
+  }
+
+  return (
+    <Screen
+      title={circle.name}
+      subtitle={`${count} of ${MAX_MEMBERS} members`}
+      back="/circles"
+      leading={<CircleBadge emoji={circle.emoji} color={circle.color} size={60} />}
+      action={
+        <Link href={`/circles/${circle.id}/settings`} asChild>
+          <IconButton
+            label="Circle settings"
+            icon={<Settings size={22} color={theme.text} strokeWidth={2.5} />}
+          />
+        </Link>
+      }>
+      {count < MAX_MEMBERS ? (
+        <Card tone="sun">
+          <View style={styles.invite}>
+            <View style={styles.inviteText}>
+              <AppText variant="heading" color={theme.onAccent}>
+                {count === 1 ? 'It is just you so far' : 'Room for more'}
+              </AppText>
+              <AppText variant="body" color={theme.onAccent}>
+                Share the invite link, code or QR code.
+              </AppText>
+            </View>
+            <Link href={`/circles/${circle.id}/invite`} asChild>
+              <Button
+                label="Invite"
+                tone="plain"
+                icon={<UserPlus size={20} color={theme.text} strokeWidth={2.5} />}
+              />
+            </Link>
+          </View>
+        </Card>
+      ) : null}
+
+      <View style={styles.section}>
+        <AppText variant="heading" accessibilityRole="header">
+          Members
+        </AppText>
+        <Card>
+          <View style={styles.members}>
+            {circle.members.map((member) => {
+              const level = levelForXp(member.profile.xp);
+              const isMe = member.user_id === userId;
+              return (
+                <View key={member.user_id} style={styles.member}>
+                  <Character
+                    kind={member.profile.character_kind as CharacterKind}
+                    color={member.profile.character_color as AccentName}
+                    size={52}
+                    animated={false}
+                    label={member.profile.character_name}
+                  />
+                  <View style={styles.memberText}>
+                    <View style={styles.memberName}>
+                      <AppText variant="bodyBold" numberOfLines={1} style={styles.shrink}>
+                        {member.profile.display_name}
+                      </AppText>
+                      {member.user_id === circle.owner_id ? <Pill label="Owner" tone="sun" /> : null}
+                      {isMe ? <Pill label="You" /> : null}
+                    </View>
+                    <AppText variant="small" soft numberOfLines={1}>
+                      {member.profile.character_name} · Level {level.level} {level.title}
+                    </AppText>
+                  </View>
+                  {isOwner && !isMe ? (
+                    <IconButton
+                      label={`Options for ${member.profile.display_name}`}
+                      icon={<Ellipsis size={22} color={theme.text} strokeWidth={2.5} />}
+                      onPress={() => setMenuFor(member)}
+                    />
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        </Card>
+      </View>
+
+      <ActionSheet
+        visible={!!menuFor}
+        title={menuFor?.profile.display_name ?? ''}
+        onClose={() => setMenuFor(null)}
+        actions={[
+          { label: 'Make owner', onPress: () => ask('transfer') },
+          { label: 'Remove from circle', tone: 'coral', onPress: () => ask('remove') },
+        ]}
+      />
+      <Dialog
+        visible={!!pending}
+        title={
+          pending?.action === 'remove'
+            ? `Remove ${pending.member.profile.display_name}?`
+            : `Make ${pending?.member.profile.display_name} the owner?`
+        }
+        body={
+          pending?.action === 'remove'
+            ? 'They lose access to this circle, and what they shared here disappears from it. They can rejoin with a new invite.'
+            : 'They will be able to rename the circle, remove members and delete it. You stay in the circle as a member.'
+        }
+        confirmLabel={pending?.action === 'remove' ? 'Remove' : 'Make owner'}
+        tone={pending?.action === 'remove' ? 'coral' : 'leaf'}
+        busy={mutation.isPending}
+        error={mutation.isError ? messageOf(mutation.error) : null}
+        onConfirm={confirm}
+        onCancel={() => setPending(null)}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  invite: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.lg,
+  },
+  inviteText: {
+    flex: 1,
+    minWidth: 180,
+    gap: space.xs,
+  },
+  section: {
+    gap: space.md,
+  },
+  members: {
+    gap: space.lg,
+  },
+  member: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  memberText: {
+    flex: 1,
+    gap: 2,
+  },
+  memberName: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  shrink: {
+    flexShrink: 1,
+  },
+});

@@ -39,6 +39,88 @@ export type Database = {
   }
   public: {
     Tables: {
+      circle_members: {
+        Row: {
+          circle_id: string
+          joined_at: string
+          muted: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          circle_id: string
+          joined_at?: string
+          muted?: boolean
+          user_id: string
+        }
+        Update: {
+          circle_id?: string
+          joined_at?: string
+          muted?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "circle_members_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "circle_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      circles: {
+        Row: {
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          invite_code: string
+          name: string
+          owner_id: string
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          invite_code: string
+          name: string
+          owner_id: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          invite_code?: string
+          name?: string
+          owner_id?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "circles_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           character_color: string
@@ -47,7 +129,6 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
-          settings: NonNullable<Json>
           timezone: string
           updated_at: string
           xp: number
@@ -60,7 +141,6 @@ export type Database = {
           created_at?: string
           display_name: string
           id: string
-          settings?: NonNullable<Json>
           timezone?: string
           updated_at?: string
           xp?: number
@@ -72,7 +152,6 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
-          settings?: NonNullable<Json>
           timezone?: string
           updated_at?: string
           xp?: number
@@ -84,7 +163,93 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_circle: {
+        Args: { p_color?: string; p_emoji?: string; p_name: string }
+        Returns: {
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          invite_code: string
+          name: string
+          owner_id: string
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "circles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      delete_circle: { Args: { p_circle_id: string }; Returns: undefined }
+      join_circle: {
+        Args: { p_code: string }
+        Returns: {
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          invite_code: string
+          name: string
+          owner_id: string
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "circles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      leave_circle: { Args: { p_circle_id: string }; Returns: undefined }
+      preview_circle: {
+        Args: { p_code: string }
+        Returns: {
+          color: string
+          emoji: string
+          id: string
+          is_member: boolean
+          member_count: number
+          name: string
+        }[]
+      }
+      remove_circle_member: {
+        Args: { p_circle_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      reset_invite_code: { Args: { p_circle_id: string }; Returns: string }
+      transfer_circle_ownership: {
+        Args: { p_circle_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      update_circle: {
+        Args: {
+          p_circle_id: string
+          p_color: string
+          p_emoji: string
+          p_name: string
+        }
+        Returns: {
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          invite_code: string
+          name: string
+          owner_id: string
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "circles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never

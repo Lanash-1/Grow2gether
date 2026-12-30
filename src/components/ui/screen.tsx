@@ -1,3 +1,5 @@
+import { useRouter, type Href } from 'expo-router';
+import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,21 +8,31 @@ import { layout, space } from '@/theme/tokens';
 import { useIsWide, useTheme } from '@/theme/use-theme';
 
 import { AppText } from './app-text';
+import { IconButton } from './icon-button';
 
 export type ScreenProps = {
   title: string;
   /** One line under the title. */
   subtitle?: string;
+  /** Element shown at the left of the title, such as a circle's badge. */
+  leading?: ReactNode;
   /** Element shown at the right of the header, such as an add button. */
   action?: ReactNode;
+  /**
+   * Shows a back button leading to this route, the page's parent. It goes up
+   * the hierarchy rather than back through history, so it lands in the same
+   * place however the page was reached.
+   */
+  back?: Href;
   children?: ReactNode;
 };
 
 /** Scrolling page with a title header, centered at a readable width. */
-export function Screen({ title, subtitle, action, children }: ScreenProps) {
+export function Screen({ title, subtitle, leading, action, back, children }: ScreenProps) {
   const theme = useTheme();
   const wide = useIsWide();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
 
   return (
     <ScrollView
@@ -35,7 +47,15 @@ export function Screen({ title, subtitle, action, children }: ScreenProps) {
         },
       ]}>
       <View style={styles.column}>
+        {back ? (
+          <IconButton
+            label="Back"
+            icon={<ChevronLeft size={24} color={theme.text} strokeWidth={2.5} />}
+            onPress={() => router.dismissTo(back)}
+          />
+        ) : null}
         <View style={styles.header}>
+          {leading}
           <View style={styles.headerText}>
             <AppText variant="display" accessibilityRole="header">
               {title}
@@ -66,7 +86,7 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.lg,
   },

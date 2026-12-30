@@ -33,6 +33,13 @@
             "backgroundColor": "#14122B"
           }
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Grow2gether to use the camera to scan circle invite QR codes.",
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

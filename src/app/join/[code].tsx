@@ -1,0 +1,190 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Character } from '@/characters/character';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { StatusScreen } from '@/components/ui/status-screen';
+import { useSession } from '@/features/auth/session';
+import { useCirclePreview, useJoinCircle } from '@/features/circles/api';
+import { CircleBadge } from '@/features/circles/circle-badge';
+import { normalizeInviteCode, usePendingInvite } from '@/features/circles/invite';
+import { useMyProfile } from '@/features/profile/api';
+import { messageOf } from '@/lib/errors';
+import { palette, space } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+
+const MAX_MEMBERS = 12;
+
+/**
+ * Where an invite link lands. Anyone can open it; joining needs a signed-in
+ * person with a profile, so others are sent to sign in first and brought back
+ * here afterwards.
+ */
+export default function JoinByLinkScreen() {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ code: string }>();
+  const code = normalizeInviteCode(params.code ?? '');
+
+  const auth = useSession();
+  const userId = auth.status === 'signed_in' ? auth.session.user.id : undefined;
+  const profile = useMyProfile(userId);
+  const ready = !!profile.data;
+  const setPendingInvite = usePendingInvite((state) => state.set);
+
+  const preview = useCirclePreview(code, ready);
+  const joinCircle = useJoinCircle();
+
+  // Remember the invite while the person signs in; forget it once they are back.
+  useEffect(() => {
+    if (auth.status === 'loading' || (userId && profile.isPending)) return;
+    setPendingInvite(ready ? null : code);
+  }, [auth.status, userId, profile.isPending, ready, code, setPendingInvite]);
+
+  if (auth.status === 'loading' || (userId && profile.isPending) || (ready && preview.isPending)) {
+    return <StatusScreen mood="idle" title="Finding the circle..." />;
+  }
+
+  const toCircles = () => router.replace('/circles');
+  let content;
+
+  if (!ready) {
+    content = (
+      <>
+        <Character mood="cheering" size={160} />
+        <AppText variant="display" center accessibilityRole="header">
+          You are invited
+        </AppText>
+        <AppText variant="body" soft center>
+          Someone wants you in their circle on Grow2gether. Sign in to see it and join.
+        </AppText>
+        <Button
+          label={userId ? 'Set up my buddy' : 'Sign in to join'}
+          size="lg"
+          center
+          onPress={() => router.replace(userId ? '/onboarding' : '/sign-in')}
+        />
+      </>
+    );
+  } else if (preview.isError) {
+    content = (
+      <>
+        <Character mood="worried" size={140} />
+        <AppText variant="heading" center>
+          Could not check the invite
+        </AppText>
+        <AppText variant="body" soft center>
+          {messageOf(preview.error)}
+        </AppText>
+        <Button label="Try again" center onPress={() => preview.refetch()} />
+      </>
+    );
+  } else if (!preview.data) {
+    content = (
+      <>
+        <Character mood="down" size={140} />
+        <AppText variant="heading" center>
+          This invite does not work
+        </AppText>
+        <AppText variant="body" soft center>
+          The code may have been reset or mistyped. Ask your friend for a new invite.
+        </AppText>
+        <Button label="Go to my circles" center onPress={toCircles} />
+      </>
+    );
+  } else {
+    const circle = preview.data;
+    const full = circle.member_count >= MAX_MEMBERS;
+    content = (
+      <>
+        <Card style={styles.card}>
+          <View style={styles.circle}>
+            <CircleBadge emoji={circle.emoji} color={circle.color} size={84} />
+            <AppText variant="title" center>
+              {circle.name}
+            </AppText>
+            <AppText variant="body" soft center>
+              {circle.member_count} of {MAX_MEMBERS} members
+            </AppText>
+          </View>
+        </Card>
+
+        {circle.is_member ? (
+          <>
+            <AppText variant="body" soft center>
+              You are already in this circle.
+            </AppText>
+            <Button label="Open circle" size="lg" block onPress={() => router.replace(`/circles/${circle.id}`)} />
+          </>
+        ) : full ? (
+          <>
+            <AppText variant="body" soft center>
+              This circle is full. Someone has to leave before you can join.
+            </AppText>
+            <Button label="Go to my circles" center onPress={toCircles} />
+          </>
+        ) : (
+          <>
+            <AppText variant="body" soft center>
+              Members see the habits and goals you choose to share with this circle, and nothing
+              else.
+            </AppText>
+            {joinCircle.isError ? (
+              <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+                {messageOf(joinCircle.error)}
+              </AppText>
+            ) : null}
+            <Button
+              label={joinCircle.isPending ? 'Joining...' : 'Join circle'}
+              size="lg"
+              block
+              disabled={joinCircle.isPending}
+              onPress={() =>
+                joinCircle.mutate(code, {
+                  onSuccess: (joined) => router.replace(`/circles/${joined.id}`),
+                })
+              }
+            />
+            <Button label="Not now" tone="plain" block onPress={toCircles} />
+          </>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: theme.bg, marginTop: insets.top }}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
+      <View style={styles.column}>{content}</View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: space.xl,
+  },
+  column: {
+    width: '100%',
+    maxWidth: 420,
+    alignItems: 'center',
+    gap: space.lg,
+  },
+  card: {
+    alignSelf: 'stretch',
+  },
+  circle: {
+    alignItems: 'center',
+    gap: space.sm,
+    paddingVertical: space.md,
+  },
+});

@@ -105,6 +105,8 @@ function RootNavigator() {
       <Stack.Protected guard={__DEV__}>
         <Stack.Screen name="dev/characters" />
       </Stack.Protected>
+      {/* Open to everyone, so an invite link works before sign-in. */}
+      <Stack.Screen name="join/[code]" />
     </Stack>
   );
 }

@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Sessions of the anonymous test people used by the database rule tests
+tests/.pool.json

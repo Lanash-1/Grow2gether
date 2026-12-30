@@ -1,7 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -13,22 +12,13 @@ import { Character } from '@/characters/character';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ColorSwatches } from '@/components/ui/color-swatches';
 import { TextField } from '@/components/ui/text-field';
 import { signOut } from '@/features/auth/actions';
 import { useSession } from '@/features/auth/session';
 import { useCreateProfile } from '@/features/profile/api';
-import { accents, border, palette, space, type AccentName } from '@/theme/tokens';
+import { palette, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-
-const COLORS: AccentName[] = ['leaf', 'sun', 'coral', 'sky', 'grape', 'pink'];
-const COLOR_LABELS: Record<AccentName, string> = {
-  leaf: 'Green',
-  sun: 'Yellow',
-  coral: 'Red',
-  sky: 'Blue',
-  grape: 'Purple',
-  pink: 'Pink',
-};
 
 export default function OnboardingScreen() {
   const theme = useTheme();
@@ -87,30 +77,7 @@ export default function OnboardingScreen() {
                 size={180}
                 label={buddyName.trim() || 'Your buddy'}
               />
-              <View style={styles.swatches} accessibilityRole="radiogroup">
-                {COLORS.map((c) => {
-                  const selected = c === color;
-                  return (
-                    <Pressable
-                      key={c}
-                      accessibilityRole="radio"
-                      accessibilityLabel={COLOR_LABELS[c]}
-                      accessibilityState={{ selected }}
-                      onPress={() => setColor(c)}
-                      hitSlop={6}
-                      style={[
-                        styles.swatch,
-                        {
-                          backgroundColor: accents[c].face,
-                          borderColor: theme.outline,
-                          borderWidth: selected ? 4 : border.width,
-                          transform: [{ scale: selected ? 1.15 : 1 }],
-                        },
-                      ]}
-                    />
-                  );
-                })}
-              </View>
+              <ColorSwatches value={color} onChange={setColor} />
             </View>
           </Card>
 
@@ -179,17 +146,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.lg,
     paddingVertical: space.md,
-  },
-  swatches: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: space.md,
-  },
-  swatch: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
   },
   footer: {
     flexDirection: 'row',

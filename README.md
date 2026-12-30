@@ -18,6 +18,8 @@ npm run web                  # web app at http://localhost:8081
 npm run android              # Android, on a connected device or emulator
 ```
 
+Invite links and QR codes point at `EXPO_PUBLIC_WEB_URL`. Without it they use the app's own `grow2gether://` scheme, which opens the Android app but is not tappable in most chat apps.
+
 The Android app needs a development build; it does not run in Expo Go. Building it locally needs JDK 17 and the Android SDK:
 
 ```sh
@@ -54,7 +56,11 @@ supabase gen types typescript --linked > src/lib/database.types.ts  # refresh th
 ```sh
 npm run typecheck
 npm run lint
+npm test            # unit tests for logic that needs no device
+npm run test:db     # database rules, against the linked Supabase project
 ```
+
+`test:db` signs in as anonymous test people and checks what each of them can and cannot do. It needs anonymous sign-ins enabled and the Supabase CLI linked. The test people are reused between runs, because Supabase allows only a few anonymous sign-ups per hour; their data is wiped before and after each run.
 
 ## Layout
 

@@ -15,6 +15,8 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   icon?: ReactNode;
   /** Stretch to the width of the container. */
   block?: boolean;
+  /** Center in the container instead of sitting at its start. */
+  center?: boolean;
 };
 
 const PRESS_MS = 70;
@@ -29,6 +31,7 @@ export function Button({
   size = 'md',
   icon,
   block,
+  center,
   disabled,
   onPressIn,
   onPressOut,
@@ -51,6 +54,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
+      // Fades the button as one layer; otherwise the edge shows through the face on Android.
+      needsOffscreenAlphaCompositing={!!disabled}
       onPressIn={(e) => {
         sunk.set(withTiming(1, { duration: PRESS_MS }));
         onPressIn?.(e);
@@ -59,7 +64,12 @@ export function Button({
         sunk.set(withTiming(0, { duration: PRESS_MS }));
         onPressOut?.(e);
       }}
-      style={[styles.root, block && styles.block, disabled && styles.disabled]}>
+      style={[
+        styles.root,
+        center && styles.center,
+        block && styles.block,
+        disabled && styles.disabled,
+      ]}>
       <View
         style={[
           styles.edge,
@@ -86,6 +96,9 @@ const styles = StyleSheet.create({
   root: {
     alignSelf: 'flex-start',
     paddingBottom: border.edge,
+  },
+  center: {
+    alignSelf: 'center',
   },
   block: {
     alignSelf: 'stretch',

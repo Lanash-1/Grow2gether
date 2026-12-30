@@ -257,9 +257,10 @@ Expo Push → FCM (Android)        Web Push (browsers)
 
 | Table | Purpose |
 |---|---|
-| `profiles` | Display name, character, character name and color, timezone, XP, settings |
+| `profiles` | Display name, character, character name and color, timezone, XP. Readable by circle mates, so nothing private lives here |
+| `user_settings` | Notification toggles, quiet hours and other private preferences |
 | `circles` | Name, emoji, color, timezone, invite code, owner |
-| `circle_members` | Membership, role, mute flag |
+| `circle_members` | Membership and mute flag. The owner is recorded on the circle |
 | `habits` | Definition, schedule, reminder times, optional `challenge_id` |
 | `habit_shares` | Which circles see a habit |
 | `habit_stats` | Current streak, best streak, last completed date |
@@ -404,6 +405,7 @@ Not in this release:
 
 These were filled in to complete the plan and are easy to change now:
 - Circle size capped at 12.
+- A person can be in at most 20 circles.
 - Backfill limited to yesterday.
 - Streak endings are posted to the feed.
 - Chat is text only.
