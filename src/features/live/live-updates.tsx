@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { useUserId } from '@/features/auth/session';
 import { challengesKey } from '@/features/challenges/api';
+import { chatKey } from '@/features/chat/api';
 import { circlesKey, useCircles } from '@/features/circles/api';
 import { feedKey } from '@/features/feed/api';
 import { goalsKey } from '@/features/goals/api';
@@ -30,6 +31,8 @@ function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[]
       return [habitsKey, feedKey, challengesKey];
     case 'challenges':
       return [challengesKey];
+    case 'chat':
+      return [chatKey];
     case 'goals':
       return [goalsKey];
     case 'feed':

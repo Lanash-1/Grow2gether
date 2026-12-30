@@ -57,6 +57,11 @@ const FROM_CIRCLES: Group[] = [
     types: ['nudge', 'nudge_reply'],
   },
   {
+    label: 'Chat',
+    description: 'New messages in a circle, gathered into one notice until you read them.',
+    types: ['chat'],
+  },
+  {
     label: 'Reactions and comments',
     description: 'When someone responds to something you posted.',
     types: ['reaction', 'comment'],

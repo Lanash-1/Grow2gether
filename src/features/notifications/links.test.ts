@@ -34,6 +34,13 @@ test('a new challenge opens the challenge, or the circle\'s challenges from a pu
   });
 });
 
+test('a chat message opens the circle\'s chat', () => {
+  assert.deepEqual(linkFor({ type: 'chat', circle_id: circle, habit_id: null }), {
+    pathname: '/circles/[id]/chat',
+    params: { id: circle },
+  });
+});
+
 test('anything else opens the circle or habit it names, if it names one', () => {
   assert.deepEqual(linkFor({ type: 'nudge_reply', circle_id: circle, habit_id: habit }), {
     pathname: '/circles/[id]',

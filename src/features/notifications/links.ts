@@ -32,6 +32,9 @@ export function linkFor(target: NotificationTarget): Href | null {
         }
       : { pathname: '/circles/[id]', params: { id: target.circle_id, view: 'challenges' } };
   }
+  if (target.type === 'chat' && target.circle_id) {
+    return { pathname: '/circles/[id]/chat', params: { id: target.circle_id } };
+  }
   if (target.circle_id) {
     return POSTS.includes(target.type)
       ? { pathname: '/circles/[id]', params: { id: target.circle_id, view: 'feed' } }

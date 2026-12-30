@@ -110,7 +110,10 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 - One feed per circle, updating live.
 - Emoji reactions (👏 🔥 💪 ❤️ 😂 🎉) and text comments on any event. Holding a reaction shows who gave it. A comment can be removed by its author or by the circle's owner.
 - A check-in is posted when it completes the habit, with its note and photo. Undoing it takes the post away.
-- One text-only chat thread per circle. Chat notifications are batched and can be muted per circle.
+- One text-only chat thread per circle, opened from the circle's header. Messages are up to 1000 characters; new ones arrive live.
+- A message can be removed by its sender or by the circle owner. Messages stay when their sender leaves the circle.
+- Unread messages are counted per circle and shown on the circle list and on the chat button. Someone who joins can read the history; their unread count starts from the day they joined.
+- Chat notifications are batched: while a person has an unread chat notice from a circle, later messages update that notice with the count and the latest message instead of pushing again. Someone who has the chat open (read in the last two minutes) is not notified at all. Opening the chat clears the notice. Chat can be switched off as a type, or silenced by muting the circle.
 - Streak endings are posted gently ("Ravi's 12-day streak ended — send a cheer") so the circle can respond. Only streaks of three or more are posted, and only once they can no longer be saved by adding yesterday late.
 
 ### 3.8 Streaks
@@ -192,7 +195,7 @@ All notifications are scheduled and sent by the server, so a habit completed on 
 | Last one pending | Everyone else in a challenge has finished today and you are the only one left. At most once a day per challenge; not sent for challenges counted per week | On |
 | Friend milestone | A circle member hits a streak milestone or achieves a goal. Once per person, even when the habit is shared with two circles they are both in | On |
 | Reaction or comment | Someone responds to your event. A reaction notifies once per person per post, however often it is changed | On |
-| Chat | New messages in a circle, batched | On, mutable per circle |
+| Chat | A new message in a circle, unless you have its chat open. One notice per circle until it is read; later messages update it without another push | On, mutable per circle |
 | Weekly recap | Monday 08:00, circle timezone | On |
 | Member joined | Someone joins your circle | On |
 
@@ -287,6 +290,7 @@ FCM (Android)        Web Push (browsers)
 | `feed_events` | Per-circle timeline entries, written by database triggers and by an hourly job that looks for ended streaks |
 | `reactions`, `comments` | Responses to feed events |
 | `messages` | Circle chat |
+| `chat_reads` | How far each person has read each circle's chat |
 | `nudges` | Who nudged whom, about which habit, on which date |
 | `notifications` | Inbox and push outbox |
 | `user_settings`, `circle_mutes` | Notification preferences and muted circles, readable only by their owner |

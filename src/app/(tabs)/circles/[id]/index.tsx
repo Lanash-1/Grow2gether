@@ -1,5 +1,5 @@
 import { Link, useLocalSearchParams } from 'expo-router';
-import { Ellipsis, Settings, UserPlus } from 'lucide-react-native';
+import { Ellipsis, MessageCircle, Settings, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { ActionSheet } from '@/components/ui/action-sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { CountBadge } from '@/components/ui/count-badge';
 import { Dialog } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { Pill } from '@/components/ui/pill';
@@ -16,6 +17,7 @@ import { Screen } from '@/components/ui/screen';
 import { TabStrip } from '@/components/ui/tab-strip';
 import { useUserId } from '@/features/auth/session';
 import { ChallengeList } from '@/features/challenges/challenge-list';
+import { useChatUnread } from '@/features/chat/api';
 import {
   useCircle,
   useRemoveMember,
@@ -63,6 +65,7 @@ export default function CircleScreen() {
   const removeMember = useRemoveMember();
   const transferOwnership = useTransferOwnership();
   const shared = useSharedHabits(useToday(deviceTimezone()));
+  const { data: unreadByCircle } = useChatUnread();
   const [view, setView] = useState<CircleView>(opening ?? 'board');
   // A link can name a view while the screen is already open.
   const [followed, setFollowed] = useState(opening);
@@ -78,6 +81,7 @@ export default function CircleScreen() {
 
   const isOwner = circle.owner_id === userId;
   const count = circle.members.length;
+  const unread = unreadByCircle?.[circle.id] ?? 0;
   const mutation = pending?.action === 'remove' ? removeMember : transferOwnership;
 
   function confirm() {
@@ -103,12 +107,23 @@ export default function CircleScreen() {
       back="/circles"
       leading={<CircleBadge emoji={circle.emoji} color={circle.color} size={60} />}
       action={
-        <Link href={`/circles/${circle.id}/settings`} asChild>
-          <IconButton
-            label="Circle settings"
-            icon={<Settings size={22} color={theme.text} strokeWidth={2.5} />}
-          />
-        </Link>
+        <View style={styles.headerActions}>
+          <View>
+            <Link href={{ pathname: '/circles/[id]/chat', params: { id: circle.id } }} asChild>
+              <IconButton
+                label={unread > 0 ? `Chat, ${unread} unread` : 'Chat'}
+                icon={<MessageCircle size={22} color={theme.text} strokeWidth={2.5} />}
+              />
+            </Link>
+            <CountBadge count={unread} />
+          </View>
+          <Link href={`/circles/${circle.id}/settings`} asChild>
+            <IconButton
+              label="Circle settings"
+              icon={<Settings size={22} color={theme.text} strokeWidth={2.5} />}
+            />
+          </Link>
+        </View>
       }>
       {count < MAX_MEMBERS ? (
         <Card tone="sun">
@@ -225,6 +240,10 @@ export default function CircleScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerActions: {
+    flexDirection: 'row',
+    gap: space.sm,
+  },
   invite: {
     flexDirection: 'row',
     flexWrap: 'wrap',

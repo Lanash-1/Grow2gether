@@ -115,6 +115,40 @@ export type Database = {
           },
         ]
       }
+      chat_reads: {
+        Row: {
+          circle_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          circle_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          circle_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reads_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkins: {
         Row: {
           backfilled: boolean
@@ -753,6 +787,46 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          body: string
+          circle_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          circle_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          circle_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           actor_id: string | null
@@ -764,6 +838,7 @@ export type Database = {
           goal_id: string | null
           habit_id: string | null
           id: string
+          message_id: string | null
           nudge_id: string | null
           push_note: string | null
           push_state: string
@@ -784,6 +859,7 @@ export type Database = {
           goal_id?: string | null
           habit_id?: string | null
           id?: string
+          message_id?: string | null
           nudge_id?: string | null
           push_note?: string | null
           push_state: string
@@ -803,6 +879,7 @@ export type Database = {
           goal_id?: string | null
           habit_id?: string | null
           id?: string
+          message_id?: string | null
           nudge_id?: string | null
           push_note?: string | null
           push_state?: string
@@ -853,6 +930,13 @@ export type Database = {
             columns: ["habit_id"]
             isOneToOne: false
             referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
             referencedColumns: ["id"]
           },
           {
@@ -1110,6 +1194,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      chat_unread: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          circle_id: string
+          unread: number
+        }[]
+      }
       check_in: {
         Args: {
           p_date: string
@@ -1320,6 +1411,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_message: { Args: { p_message_id: string }; Returns: undefined }
       end_challenge: {
         Args: { p_challenge_id: string }
         Returns: {
@@ -1433,6 +1525,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      mark_chat_read: { Args: { p_circle_id: string }; Returns: undefined }
       mark_notifications_read: {
         Args: { p_ids?: string[] }
         Returns: undefined
@@ -1477,6 +1570,22 @@ export type Database = {
         }
       }
       reset_invite_code: { Args: { p_circle_id: string }; Returns: string }
+      send_message: {
+        Args: { p_body: string; p_circle_id: string }
+        Returns: {
+          body: string
+          circle_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       send_nudge: {
         Args: { p_circle_id: string; p_habit_id: string; p_message?: string }
         Returns: {

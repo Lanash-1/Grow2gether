@@ -46,6 +46,12 @@ export function localHourIn(timezone: string, at: Date = new Date()): number {
   return partsIn(timezone, at).hour;
 }
 
+/** The time of day in `timezone` at the instant `at`, on the 24-hour clock, such as `07:05`. */
+export function localTimeIn(timezone: string, at: Date = new Date()): string {
+  const { hour, minute } = partsIn(timezone, at);
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
 /** Milliseconds from `at` until the date changes in `timezone`. Never less than a second. */
 export function msUntilNextDay(timezone: string, at: Date = new Date()): number {
   const { hour, minute, second } = partsIn(timezone, at);
