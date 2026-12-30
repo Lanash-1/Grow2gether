@@ -86,7 +86,7 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 - A goal is achieved by itself when the number reaches the target or the last milestone is ticked. It becomes active again if that stops being true, and the achievement post is taken back.
 - Shared circles see each update and the achievement in their feed, with the progress bar, note and photo. Achieving a goal also notifies circle mates as a friend milestone.
 - States: active, achieved, abandoned ("dropped" in the app). A dropped goal takes no updates until it is picked up again.
-- A goal's own page is for its owner. Circle mates follow it in the feed; the friend profile (stage 11) will list a friend's shared goals.
+- A goal's own page is for its owner. Circle mates follow it in the feed, and see it with its progress on the owner's profile.
 
 ### 3.5 Challenges
 - Any member creates one in a circle and takes part from the start; others join with one tap. A circle runs at most ten at a time.
@@ -123,12 +123,13 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 - A streak stays alive while no scheduled day has gone by unfinished, so today (or, for N-per-week habits, the current week) can still be completed.
 
 ### 3.9 Leaderboard
-- Weekly, per circle, Monday to Sunday.
+- Weekly, per circle, Monday to Sunday in the circle's timezone. It is the circle's Ranks view, showing this week as it stands and last week as it ended.
 - Score is the **completion rate** of the habits a member shares with that circle: completed scheduled occurrences divided by scheduled occurrences. For N-per-week habits, `min(done, N) / N`.
+- Days are each member's own. While the week is running, a day counts as scheduled once it has gone by, or as soon as it is done, so an open today never lowers a score. An N-per-week habit only counts the check-ins that can no longer be made up in the days left.
 - A member needs at least 3 scheduled occurrences in the week to be ranked.
 - Tiebreakers: total check-ins, then who got there first.
-- Habits added mid-week count from the day they were added.
-- Past weeks are frozen when the recap is generated.
+- A habit counts from the day it began or was shared with the circle, whichever is later, until the day it was archived.
+- Past weeks are frozen when the recap is generated. Leaving a circle takes a person out of its recaps.
 
 ### 3.10 XP and levels
 Characters do not change, so XP drives a personal level shown beside the character.
@@ -143,15 +144,22 @@ Characters do not change, so XP drives a personal level shown beside the charact
 | Reaction or comment on a friend's event (cap 10 per day) | 2 |
 | Nudge followed by a check-in within 3 hours (cap 5 per day) | 5 |
 
-Level titles follow the growth theme: Seed, Sprout, Sapling, Tree, Grove, Forest.
+Level titles follow the growth theme: Seed, Sprout, Sapling, Tree, Grove, Forest, reached at 0, 100, 400, 1200, 3000 and 7000 XP.
+
+- XP is a ledger: each thing earns once, and the Me tab lists what was earned, day by day.
+- XP follows what earned it. Undoing a check-in, unticking a milestone or deleting a goal takes its XP back; streak milestones, cheers and nudge assists stay.
+- "All of today's habits" means every daily and weekday habit scheduled that day. N-per-week habits have no set days, so they neither earn the bonus nor block it. Only today and yesterday can still gain or lose it.
+- Reaching a level is posted to the person's circles, once per level.
 
 ### 3.11 Weekly recap
-Generated every Monday at 08:00 in the circle's timezone and posted to the feed with a push.
+Generated every Monday at 08:00 in the circle's timezone and posted to the feed with a push. A circle's first recap is for the first full week after it was created; a week in which nobody had anything scheduled is recorded without a post.
 - Each member's completion rate and rank.
-- Longest active streak.
+- Longest active streak, of at least three days or two weeks.
 - Most improved against the previous week.
 - Most supportive (reactions, comments and nudges given).
-- Who could use a push this week.
+- Who could use a push this week: up to three ranked members who did less than half of what they planned.
+
+The post is the circle's own, so it has no author; members can react to it and comment on it. Each member's notification carries their own result and opens last week's board.
 
 ### 3.12 Characters
 - A cast of eight original creatures built from simple vector shapes: Sprout, Pebble, Ember, Drop, Puff, Spike, Cap, Nova.
@@ -223,12 +231,14 @@ Mobile uses five bottom tabs. Web uses the same routes with a left sidebar and t
 | Tab | Screens |
 |---|---|
 | Today | Today board, check-in sheet, habit list, habit detail, habit create and edit |
-| Circles | Circle list; circle detail with Board, Feed, Chat, Leaderboard, Challenges, Members; invite sheet; QR scanner; challenge detail |
+| Circles | Circle list; circle detail with Board, Feed, Ranks (the leaderboard), Challenges, Members and a chat button; invite sheet; QR scanner; challenge detail; member profile |
 | Goals | Goal list, goal detail, create and edit, progress update sheet |
 | Inbox | Notification list |
-| Me | Profile, character picker, stats, settings, a link to the habit list |
+| Me | Profile, character picker, XP history, settings, a link to the habit list |
 
-Other: onboarding flow, join-by-link landing page, friend profile (showing only what is shared with circles we have in common), privacy policy, account deletion page.
+Other: onboarding flow, join-by-link landing page, privacy policy, account deletion page.
+
+A member's profile is opened from the Ranks or Members view. It shows their buddy and level, the circles the two people share, and the habits and goals they share with those circles, and nothing else.
 
 ---
 
@@ -272,7 +282,7 @@ FCM (Android)        Web Push (browsers)
 | `retry-pending-pushes` | Every minute | Calls the dispatcher again while any push waits |
 | `post-ended-streaks` | Hourly | Posts streaks that can no longer be saved to the feed |
 | `trim-job-history` | Daily | Deletes the scheduler's run history older than three days |
-| `generate_recaps` (stage 11) | Hourly | Builds recaps for circles reaching Monday 08:00 |
+| `generate-recaps` | Every 15 minutes | Freezes and posts last week for circles whose Monday 08:00 has come. A circle that was missed is caught up later in the week |
 
 ### Data model
 

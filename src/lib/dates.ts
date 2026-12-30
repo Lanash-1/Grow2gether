@@ -98,6 +98,12 @@ export function formatDay(date: LocalDate): string {
   return `${weekdayName(isoWeekday(date))}, ${utc.getUTCDate()} ${MONTH_NAMES[utc.getUTCMonth()]}`;
 }
 
+/** A date without its weekday or year, such as `30 Jun`. */
+export function formatShortDate(date: LocalDate): string {
+  const utc = toUtc(date);
+  return `${utc.getUTCDate()} ${MONTH_NAMES[utc.getUTCMonth()]}`;
+}
+
 /** A date with its year, such as `30 Jun 2027`. */
 export function formatDate(date: LocalDate): string {
   const utc = toUtc(date);

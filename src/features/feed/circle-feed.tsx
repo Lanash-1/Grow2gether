@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { Flame, MessageCircle, Send, SmilePlus, Trash2, Trophy } from 'lucide-react-native';
+import { Flame, MessageCircle, Send, SmilePlus, Sparkles, Trash2, Trophy } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -14,10 +14,14 @@ import { IconButton } from '@/components/ui/icon-button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { describeTerms } from '@/features/challenges/board';
 import type { CircleWithMembers, MemberProfile } from '@/features/circles/api';
+import { CircleBadge } from '@/features/circles/circle-badge';
 import { goalFraction, goalProgressLabel } from '@/features/goals/progress';
 import { formatAmount } from '@/features/habits/schedule';
 import { StoredPhoto } from '@/features/habits/stored-photo';
+import { HighlightLine } from '@/features/leaderboard/leaderboard';
+import { highlights, parseRecap, percentOf, split, weekLabel } from '@/features/leaderboard/standings';
 import { deviceTimezone } from '@/features/profile/api';
+import { LEVELS } from '@/features/profile/levels';
 import { messageOf } from '@/lib/errors';
 import { timeAgo } from '@/lib/time-ago';
 import { useNow } from '@/lib/use-now';
@@ -38,13 +42,17 @@ import {
 /** Comments shown before the rest are folded away. */
 const COMMENTS_SHOWN = 2;
 
+const MEDALS = ['🥇', '🥈', '🥉'];
+
 export type CircleFeedProps = {
   circle: CircleWithMembers;
   userId: string | undefined;
+  /** Opens last week's board, from a recap post. */
+  onOpenRecap: () => void;
 };
 
 /** What a circle's members have been up to, newest first, with reactions and comments. */
-export function CircleFeed({ circle, userId }: CircleFeedProps) {
+export function CircleFeed({ circle, userId, onOpenRecap }: CircleFeedProps) {
   const theme = useTheme();
   const feed = useFeed(circle.id);
   const now = useNow();
@@ -81,11 +89,12 @@ export function CircleFeed({ circle, userId }: CircleFeedProps) {
         <EventCard
           key={event.id}
           event={event}
-          actor={profiles.get(event.actor_id)}
+          actor={event.actor_id ? profiles.get(event.actor_id) : undefined}
           profiles={profiles}
           circle={circle}
           userId={userId}
           now={now}
+          onOpenRecap={onOpenRecap}
         />
       ))}
       {feed.hasNextPage ? (
@@ -108,9 +117,10 @@ type EventCardProps = {
   circle: CircleWithMembers;
   userId: string | undefined;
   now: Date;
+  onOpenRecap: () => void;
 };
 
-function EventCard({ event, actor, profiles, circle, userId, now }: EventCardProps) {
+function EventCard({ event, actor, profiles, circle, userId, now, onOpenRecap }: EventCardProps) {
   const theme = useTheme();
   const toggleReaction = useToggleReaction(circle.id, userId);
   const addComment = useAddComment(circle.id);
@@ -137,6 +147,16 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
   const unit = habit?.schedule_type === 'weekly' ? 'week' : 'day';
 
   const achieved = event.kind === 'goal_achieved';
+  // A recap is the circle's own post: the week's podium and its highlights.
+  const recap = event.kind === 'weekly_recap' && event.recap ? parseRecap(event.recap.data) : null;
+  const podium = recap
+    ? split(recap.standings.filter((s) => profiles.has(s.user_id))).ranked.slice(0, MEDALS.length)
+    : [];
+  const level =
+    event.kind === 'level_up' && typeof event.data === 'object' && event.data !== null && 'level' in event.data
+      ? Number(event.data.level)
+      : 0;
+  const levelTitle = LEVELS[level - 1]?.title;
 
   let action: string;
   if (event.kind === 'checkin') action = ' checked in';
@@ -147,6 +167,7 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
     action = update?.milestone ? ' ticked off a milestone' : ' made progress on a goal';
   } else if (event.kind === 'challenge_created') action = ' started a challenge 🏁';
   else if (event.kind === 'challenge_joined') action = ' joined a challenge';
+  else if (event.kind === 'level_up') action = ' reached a new level 🌟';
   else action = ' joined the circle 👋';
 
   // Where the goal stood at this event, not where it stands now.
@@ -218,17 +239,28 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
     <Card>
       <View style={styles.event}>
         <View style={styles.header}>
-          <Character
-            kind={(actor?.character_kind ?? 'sprout') as CharacterKind}
-            color={(actor?.character_color ?? 'leaf') as AccentName}
-            size={44}
-            animated={false}
-          />
+          {recap ? (
+            <CircleBadge emoji={circle.emoji} color={circle.color} size={44} />
+          ) : (
+            <Character
+              kind={(actor?.character_kind ?? 'sprout') as CharacterKind}
+              color={(actor?.character_color ?? 'leaf') as AccentName}
+              size={44}
+              animated={false}
+            />
+          )}
           <View style={styles.headerText}>
-            <AppText variant="body">
-              <AppText variant="bodyBold">{name}</AppText>
-              {action}
-            </AppText>
+            {recap && event.recap ? (
+              <AppText variant="body">
+                <AppText variant="bodyBold">Weekly recap</AppText>
+                {` · ${weekLabel(event.recap.week_start)}`}
+              </AppText>
+            ) : (
+              <AppText variant="body">
+                <AppText variant="bodyBold">{name}</AppText>
+                {action}
+              </AppText>
+            )}
             <AppText variant="small" soft>
               {timeAgo(event.created_at, now, deviceTimezone())}
             </AppText>
@@ -359,6 +391,54 @@ function EventCard({ event, actor, profiles, circle, userId, now }: EventCardPro
               )}
             </Pressable>
           </Link>
+        ) : null}
+
+        {levelTitle ? (
+          <View style={[styles.subject, { borderColor: theme.outline, backgroundColor: palette.sun }]}>
+            <Sparkles size={22} color={theme.onAccent} strokeWidth={2.5} />
+            <View style={styles.subjectText}>
+              <AppText variant="bodyBold" color={theme.onAccent}>
+                Level {level} · {levelTitle}
+              </AppText>
+              <AppText variant="small" color={theme.onAccent}>
+                {LEVELS[level - 1].minXp} XP earned
+              </AppText>
+            </View>
+          </View>
+        ) : null}
+
+        {recap ? (
+          <View
+            style={[
+              styles.subject,
+              styles.recap,
+              { borderColor: theme.outline, backgroundColor: theme.surfaceAlt },
+            ]}>
+            {podium.map((standing) => (
+              <View
+                key={standing.user_id}
+                accessible
+                accessibilityLabel={`${profiles.get(standing.user_id)?.display_name}, ${percentOf(standing)} percent`}
+                style={styles.podium}>
+                <Text style={styles.emoji} allowFontScaling={false}>
+                  {MEDALS[standing.rank! - 1] ?? '🏅'}
+                </Text>
+                <AppText variant="bodyBold" numberOfLines={1} style={styles.subjectText}>
+                  {profiles.get(standing.user_id)?.display_name}
+                </AppText>
+                <AppText variant="label">{percentOf(standing)}%</AppText>
+              </View>
+            ))}
+            {podium.length === 0 ? (
+              <AppText variant="small" soft>
+                Nobody had enough planned to be ranked.
+              </AppText>
+            ) : null}
+            {highlights(recap, (id) => profiles.get(id)?.display_name).map((line) => (
+              <HighlightLine key={line.kind} line={line} />
+            ))}
+            <Button label="See the whole week" tone="plain" center onPress={onOpenRecap} />
+          </View>
         ) : null}
 
         {event.kind === 'checkin' && checkin?.note ? (
@@ -595,6 +675,15 @@ const styles = StyleSheet.create({
   goal: {
     flexDirection: 'column',
     alignItems: 'stretch',
+  },
+  recap: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  podium: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
   },
   goalHeader: {
     flexDirection: 'row',

@@ -77,6 +77,11 @@ const FROM_CIRCLES: Group[] = [
     types: ['new_challenge', 'last_one_pending'],
   },
   {
+    label: 'Weekly recap',
+    description: 'On Monday morning, how last week went in each circle.',
+    types: ['weekly_recap'],
+  },
+  {
     label: 'New members',
     description: 'When someone joins one of your circles.',
     types: ['member_joined'],

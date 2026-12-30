@@ -41,14 +41,21 @@ test('a chat message opens the circle\'s chat', () => {
   });
 });
 
+test('the weekly recap opens last week on the circle’s leaderboard', () => {
+  assert.deepEqual(linkFor({ type: 'weekly_recap', circle_id: circle, habit_id: null }), {
+    pathname: '/circles/[id]',
+    params: { id: circle, view: 'ranks', week: 'last' },
+  });
+});
+
 test('anything else opens the circle or habit it names, if it names one', () => {
   assert.deepEqual(linkFor({ type: 'nudge_reply', circle_id: circle, habit_id: habit }), {
     pathname: '/circles/[id]',
     params: { id: circle },
   });
-  assert.deepEqual(linkFor({ type: 'weekly_recap', circle_id: null, habit_id: habit }), {
+  assert.deepEqual(linkFor({ type: 'something_new', circle_id: null, habit_id: habit }), {
     pathname: '/habits/[id]',
     params: { id: habit },
   });
-  assert.equal(linkFor({ type: 'weekly_recap', circle_id: null, habit_id: null }), null);
+  assert.equal(linkFor({ type: 'something_new', circle_id: null, habit_id: null }), null);
 });

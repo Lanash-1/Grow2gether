@@ -355,7 +355,7 @@ export type Database = {
       }
       feed_events: {
         Row: {
-          actor_id: string
+          actor_id: string | null
           challenge_id: string | null
           checkin_id: string | null
           circle_id: string
@@ -366,10 +366,11 @@ export type Database = {
           habit_id: string | null
           id: string
           kind: string
+          recap_id: string | null
         }
         ComputedFields: never
         Insert: {
-          actor_id: string
+          actor_id?: string | null
           challenge_id?: string | null
           checkin_id?: string | null
           circle_id: string
@@ -380,9 +381,10 @@ export type Database = {
           habit_id?: string | null
           id?: string
           kind: string
+          recap_id?: string | null
         }
         Update: {
-          actor_id?: string
+          actor_id?: string | null
           challenge_id?: string | null
           checkin_id?: string | null
           circle_id?: string
@@ -393,6 +395,7 @@ export type Database = {
           habit_id?: string | null
           id?: string
           kind?: string
+          recap_id?: string | null
         }
         Relationships: [
           {
@@ -442,6 +445,13 @@ export type Database = {
             columns: ["habit_id"]
             isOneToOne: false
             referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_events_recap_id_fkey"
+            columns: ["recap_id"]
+            isOneToOne: false
+            referencedRelation: "weekly_recaps"
             referencedColumns: ["id"]
           },
         ]
@@ -1173,6 +1183,81 @@ export type Database = {
           },
         ]
       }
+      weekly_recaps: {
+        Row: {
+          circle_id: string
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          circle_id: string
+          created_at?: string
+          data: NonNullable<Json>
+          id?: string
+          week_start: string
+        }
+        Update: {
+          circle_id?: string
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_recaps_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_events: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          label: string | null
+          local_date: string
+          source: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          kind: string
+          label?: string | null
+          local_date: string
+          source: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          label?: string | null
+          local_date?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1228,6 +1313,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      circle_leaderboard: {
+        Args: { p_circle_id: string }
+        Returns: {
+          checkins: number
+          done: number
+          rank: number
+          scheduled: number
+          user_id: string
+          week_start: string
+        }[]
       }
       claim_pushes: {
         Args: { p_limit?: number }

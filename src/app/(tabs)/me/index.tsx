@@ -10,18 +10,14 @@ import { Screen } from '@/components/ui/screen';
 import { signOut } from '@/features/auth/actions';
 import { useUserId } from '@/features/auth/session';
 import { useMyProfile } from '@/features/profile/api';
-import { levelForXp } from '@/features/profile/levels';
-import { accents, border, radius, space, type AccentName } from '@/theme/tokens';
-import { useTheme } from '@/theme/use-theme';
+import { LevelMeter } from '@/features/profile/level-meter';
+import { space, type AccentName } from '@/theme/tokens';
 
 export default function MeScreen() {
-  const theme = useTheme();
   const userId = useUserId();
   const { data: profile } = useMyProfile(userId);
 
   if (!profile) return <Screen title="Me" />;
-
-  const level = levelForXp(profile.xp);
 
   return (
     <Screen title="Me" subtitle="Your buddy, your level and your settings.">
@@ -42,38 +38,16 @@ export default function MeScreen() {
             </AppText>
           </View>
 
-          <View style={styles.level}>
-            <View style={styles.levelRow}>
-              <AppText variant="label">
-                Level {level.level} · {level.title}
-              </AppText>
-              <AppText variant="label" soft>
-                {profile.xp} XP
-              </AppText>
-            </View>
-            <View
-              style={[styles.track, { backgroundColor: theme.surfaceAlt, borderColor: theme.outline }]}
-              accessibilityRole="progressbar"
-              accessibilityValue={{ min: 0, max: 100, now: Math.round(level.progress * 100) }}>
-              <View
-                style={[
-                  styles.fill,
-                  { backgroundColor: accents.sun.face, width: `${Math.round(level.progress * 100)}%` },
-                ]}
-              />
-            </View>
-            <AppText variant="small" soft>
-              {level.xpToNext === null
-                ? 'Top level reached.'
-                : `${level.xpToNext} XP to the next level.`}
-            </AppText>
-          </View>
+          <LevelMeter xp={profile.xp} />
         </View>
       </Card>
 
       <View style={styles.actions}>
         <Link href="/habits" asChild>
           <Button label="My habits" tone="leaf" />
+        </Link>
+        <Link href="/me/xp" asChild>
+          <Button label="XP history" tone="sun" />
         </Link>
         <Link href="/me/notifications" asChild>
           <Button label="Notifications" tone="coral" />
@@ -97,23 +71,6 @@ const styles = StyleSheet.create({
   },
   names: {
     gap: space.xs,
-  },
-  level: {
-    alignSelf: 'stretch',
-    gap: space.sm,
-  },
-  levelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  track: {
-    height: 16,
-    borderRadius: radius.pill,
-    borderWidth: border.width,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
   },
   actions: {
     flexDirection: 'row',

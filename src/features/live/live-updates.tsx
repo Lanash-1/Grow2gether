@@ -7,7 +7,10 @@ import { circlesKey, useCircles } from '@/features/circles/api';
 import { feedKey } from '@/features/feed/api';
 import { goalsKey } from '@/features/goals/api';
 import { habitsKey } from '@/features/habits/api';
+import { leaderboardKey } from '@/features/leaderboard/api';
 import { inboxKey } from '@/features/notifications/api';
+import { profilesKey } from '@/features/profile/api';
+import { xpKey } from '@/features/xp/api';
 import { queryClient } from '@/lib/query';
 import { getSupabase } from '@/lib/supabase';
 
@@ -19,16 +22,19 @@ import { getSupabase } from '@/lib/supabase';
 function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[] {
   switch (kind) {
     case 'members':
+      // Who is in a circle, and the level beside each of them.
+      return [circlesKey, leaderboardKey];
     case 'circle':
     case 'circles':
       return [circlesKey];
     case 'habits':
-      // Joining or leaving a challenge is a change to a habit.
-      return [habitsKey, challengesKey];
+      // Joining or leaving a challenge is a change to a habit, and what is
+      // shared with a circle decides its leaderboard.
+      return [habitsKey, challengesKey, leaderboardKey];
     case 'checkins':
       // A check-in's note and photo are shown in the feed too, and a
-      // challenge's board is made of check-ins.
-      return [habitsKey, feedKey, challengesKey];
+      // challenge's board and a circle's leaderboard are made of check-ins.
+      return [habitsKey, feedKey, challengesKey, leaderboardKey];
     case 'challenges':
       return [challengesKey];
     case 'chat':
@@ -36,7 +42,10 @@ function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[]
     case 'goals':
       return [goalsKey];
     case 'feed':
-      return [feedKey];
+      // The weekly recap arrives as a post.
+      return [feedKey, leaderboardKey];
+    case 'xp':
+      return [profilesKey, xpKey];
     case 'inbox':
       return [inboxKey];
     default:

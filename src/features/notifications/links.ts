@@ -35,6 +35,13 @@ export function linkFor(target: NotificationTarget): Href | null {
   if (target.type === 'chat' && target.circle_id) {
     return { pathname: '/circles/[id]/chat', params: { id: target.circle_id } };
   }
+  // The recap is about the week that just ended.
+  if (target.type === 'weekly_recap' && target.circle_id) {
+    return {
+      pathname: '/circles/[id]',
+      params: { id: target.circle_id, view: 'ranks', week: 'last' },
+    };
+  }
   if (target.circle_id) {
     return POSTS.includes(target.type)
       ? { pathname: '/circles/[id]', params: { id: target.circle_id, view: 'feed' } }

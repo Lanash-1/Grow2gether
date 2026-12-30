@@ -1,7 +1,7 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import { Ellipsis, MessageCircle, Settings, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Character } from '@/characters/character';
 import type { CharacterKind } from '@/characters/types';
@@ -30,6 +30,7 @@ import { CircleUnavailable } from '@/features/circles/circle-unavailable';
 import { CircleFeed } from '@/features/feed/circle-feed';
 import { useSharedHabits } from '@/features/habits/api';
 import { useToday } from '@/features/habits/use-today';
+import { Leaderboard, type BoardWeek } from '@/features/leaderboard/leaderboard';
 import { deviceTimezone } from '@/features/profile/api';
 import { levelForXp } from '@/features/profile/levels';
 import { messageOf } from '@/lib/errors';
@@ -43,6 +44,7 @@ type Pending = { action: 'remove' | 'transfer'; member: CircleMember };
 const VIEWS = [
   { value: 'board', label: 'Today' },
   { value: 'feed', label: 'Feed' },
+  { value: 'ranks', label: 'Ranks' },
   { value: 'challenges', label: 'Challenges' },
   { value: 'members', label: 'Members' },
 ] as const;
@@ -57,8 +59,11 @@ function viewNamed(name: string | undefined): CircleView | undefined {
 export default function CircleScreen() {
   const theme = useTheme();
   // `view=feed` opens on the feed: where a notification about a post leads.
-  const { id, view: asked } = useLocalSearchParams<{ id: string; view?: string }>();
-  const opening = viewNamed(asked);
+  // `view=ranks&week=last` opens on last week's board, from the weekly recap.
+  const params = useLocalSearchParams<{ id: string; view?: string; week?: string }>();
+  const { id } = params;
+  const opening = viewNamed(params.view);
+  const openingWeek: BoardWeek = params.week === 'last' ? 'last' : 'this';
   const userId = useUserId();
   const { circle, isPending } = useCircle(id);
 
@@ -67,11 +72,14 @@ export default function CircleScreen() {
   const shared = useSharedHabits(useToday(deviceTimezone()));
   const { data: unreadByCircle } = useChatUnread();
   const [view, setView] = useState<CircleView>(opening ?? 'board');
+  const [week, setWeek] = useState<BoardWeek>(openingWeek);
   // A link can name a view while the screen is already open.
-  const [followed, setFollowed] = useState(opening);
-  if (opening !== followed) {
-    setFollowed(opening);
+  const asking = `${opening}/${openingWeek}`;
+  const [followed, setFollowed] = useState(asking);
+  if (asking !== followed) {
+    setFollowed(asking);
     if (opening) setView(opening);
+    if (opening === 'ranks') setWeek(openingWeek);
   }
   const [menuFor, setMenuFor] = useState<CircleMember | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -163,7 +171,16 @@ export default function CircleScreen() {
           <CircleBoard circle={circle} habits={shared.data} userId={userId} />
         ) : null
       ) : view === 'feed' ? (
-        <CircleFeed circle={circle} userId={userId} />
+        <CircleFeed
+          circle={circle}
+          userId={userId}
+          onOpenRecap={() => {
+            setWeek('last');
+            setView('ranks');
+          }}
+        />
+      ) : view === 'ranks' ? (
+        <Leaderboard circle={circle} userId={userId} week={week} onWeekChange={setWeek} />
       ) : view === 'challenges' ? (
         <ChallengeList circle={circle} habits={shared.data ?? []} userId={userId} />
       ) : (
@@ -174,24 +191,43 @@ export default function CircleScreen() {
               const isMe = member.user_id === userId;
               return (
                 <View key={member.user_id} style={styles.member}>
-                  <Character
-                    kind={member.profile.character_kind as CharacterKind}
-                    color={member.profile.character_color as AccentName}
-                    size={52}
-                    animated={false}
-                    label={member.profile.character_name}
-                  />
-                  <View style={styles.memberText}>
-                    <View style={styles.memberName}>
-                      <AppText variant="bodyBold" numberOfLines={1} style={styles.shrink}>
-                        {member.profile.display_name}
-                      </AppText>
-                      {member.user_id === circle.owner_id ? <Pill label="Owner" tone="sun" /> : null}
-                      {isMe ? <Pill label="You" /> : null}
-                    </View>
-                    <AppText variant="small" soft numberOfLines={1}>
-                      {member.profile.character_name} · Level {level.level} {level.title}
-                    </AppText>
+                  <View style={styles.memberLink}>
+                    <Link
+                      href={{
+                        pathname: '/circles/[id]/people/[userId]',
+                        params: { id: circle.id, userId: member.user_id },
+                      }}
+                      asChild>
+                      {/* The layout sits on an inner view: a link replaces its child's own style. */}
+                      <Pressable
+                        accessibilityRole="link"
+                        accessibilityLabel={`${member.profile.display_name}, level ${level.level} ${level.title}. Opens their profile.`}>
+                        {({ pressed }) => (
+                          <View style={[styles.member, { opacity: pressed ? 0.6 : 1 }]}>
+                            <Character
+                              kind={member.profile.character_kind as CharacterKind}
+                              color={member.profile.character_color as AccentName}
+                              size={52}
+                              animated={false}
+                            />
+                            <View style={styles.memberText}>
+                              <View style={styles.memberName}>
+                                <AppText variant="bodyBold" numberOfLines={1} style={styles.shrink}>
+                                  {member.profile.display_name}
+                                </AppText>
+                                {member.user_id === circle.owner_id ? (
+                                  <Pill label="Owner" tone="sun" />
+                                ) : null}
+                                {isMe ? <Pill label="You" /> : null}
+                              </View>
+                              <AppText variant="small" soft numberOfLines={1}>
+                                {member.profile.character_name} · Level {level.level} {level.title}
+                              </AppText>
+                            </View>
+                          </View>
+                        )}
+                      </Pressable>
+                    </Link>
                   </View>
                   {isOwner && !isMe ? (
                     <IconButton
@@ -265,6 +301,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
+  },
+  memberLink: {
+    flex: 1,
   },
   memberText: {
     flex: 1,

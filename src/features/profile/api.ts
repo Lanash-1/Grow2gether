@@ -9,7 +9,8 @@ import type { AccentName } from '@/theme/tokens';
 
 export type Profile = Tables<'profiles'>;
 
-const profileKey = (userId: string | undefined) => ['profile', userId] as const;
+export const profilesKey = ['profile'] as const;
+const profileKey = (userId: string | undefined) => [...profilesKey, userId] as const;
 
 /**
  * The signed-in person's profile, or null if they have not finished

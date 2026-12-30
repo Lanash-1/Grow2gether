@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { AlarmClock, Bell, Flame, ListChecks, type LucideIcon } from 'lucide-react-native';
+import { AlarmClock, Bell, Flame, ListChecks, Trophy, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -31,6 +31,7 @@ const ICONS: Record<string, LucideIcon> = {
   reminder: AlarmClock,
   end_of_day: ListChecks,
   streak_at_risk: Flame,
+  weekly_recap: Trophy,
 };
 
 export default function InboxScreen() {

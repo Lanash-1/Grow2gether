@@ -46,6 +46,8 @@ export type FeedEvent = Pick<
     | 'end_date'
     | 'ended_at'
   > | null;
+  /** The week a recap post is about. */
+  recap: Pick<Tables<'weekly_recaps'>, 'week_start' | 'data'> | null;
   reactions: FeedReaction[];
   comments: FeedComment[];
 };
@@ -73,6 +75,7 @@ export function useFeed(circleId: string) {
             id, title, emoji, color, kind, target, unit, schedule_type, weekdays, times_per_week,
             start_date, end_date, ended_at
           ),
+          recap:weekly_recaps (week_start, data),
           reactions (emoji, user_id),
           comments (id, body, created_at, user_id)`,
         )
