@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import AppTabs from '@/components/app-tabs';
 import { usePendingInvite } from '@/features/circles/invite';
 import { LiveUpdates } from '@/features/live/live-updates';
+import { PushSetup } from '@/features/notifications/push';
 
 export default function TabsLayout() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function TabsLayout() {
   return (
     <>
       <LiveUpdates />
+      <PushSetup />
       <AppTabs />
     </>
   );

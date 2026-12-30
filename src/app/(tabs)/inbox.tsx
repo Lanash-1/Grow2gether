@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Bell } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -15,6 +15,8 @@ import { useCheckIn, useMyHabits, type HabitWithProgress } from '@/features/habi
 import { statusOn } from '@/features/habits/schedule';
 import { useToday } from '@/features/habits/use-today';
 import { useInbox, useMarkInboxRead, type InboxItem } from '@/features/notifications/api';
+import { linkFor } from '@/features/notifications/links';
+import { usePushStatus, useTurnOnPush } from '@/features/notifications/push';
 import { useReplyToNudge } from '@/features/nudges/api';
 import { deviceTimezone, useMyProfile } from '@/features/profile/api';
 import type { LocalDate } from '@/lib/dates';
@@ -23,14 +25,6 @@ import { timeAgo } from '@/lib/time-ago';
 import { useNow } from '@/lib/use-now';
 import { border, palette, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-
-/** Where tapping a notification leads, if anywhere. */
-function linkFor(item: InboxItem): Href | null {
-  if (item.type === 'nudge') return '/';
-  if (item.circle_id) return `/circles/${item.circle_id}`;
-  if (item.habit_id) return `/habits/${item.habit_id}`;
-  return null;
-}
 
 export default function InboxScreen() {
   const theme = useTheme();
@@ -42,6 +36,8 @@ export default function InboxScreen() {
   const inbox = useInbox();
   const { data: habits } = useMyHabits(userId, today);
   const { mutate: markRead } = useMarkInboxRead();
+  const { data: push } = usePushStatus();
+  const turnOnPush = useTurnOnPush();
 
   // What was unread when the person arrived stays highlighted while they
   // look, even though opening the inbox marks it read.
@@ -65,6 +61,21 @@ export default function InboxScreen() {
 
   return (
     <Screen title="Inbox" subtitle="Nudges, cheers and recaps from your circles.">
+      {push === 'off' ? (
+        <Card tone="sun">
+          <View style={styles.problem}>
+            <AppText variant="bodyBold" color={theme.onAccent}>
+              Hear about nudges as they happen
+            </AppText>
+            <Button
+              label={turnOnPush.isPending ? 'Asking...' : 'Turn on notifications'}
+              tone="plain"
+              disabled={turnOnPush.isPending}
+              onPress={() => turnOnPush.mutate()}
+            />
+          </View>
+        </Card>
+      ) : null}
       {inbox.isError ? (
         <Card>
           <View style={styles.problem}>

@@ -41,3 +41,5 @@ example
 # generated native folders
 /ios
 /android
+# Firebase's Android config: per project, added by whoever builds the app.
+/google-services.json

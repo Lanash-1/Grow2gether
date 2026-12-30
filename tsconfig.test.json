@@ -6,7 +6,8 @@
     ]
   },
   "include": [
-    "src/**/*.test.ts"
+    "src/**/*.test.ts",
+    "supabase/functions/**/*.test.ts"
   ],
   "exclude": [
     "node_modules"

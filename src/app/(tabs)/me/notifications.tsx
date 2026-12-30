@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
@@ -14,9 +15,19 @@ import {
   useSettings,
   useUpdateSettings,
 } from '@/features/notifications/api';
+import { usePushStatus, useTurnOnPush, type PushStatus } from '@/features/notifications/push';
 import { messageOf } from '@/lib/errors';
 import { clockTime, parseTime } from '@/lib/times';
 import { palette, space, type AccentName } from '@/theme/tokens';
+
+/** What to tell the person about pushes on the device in their hand. */
+const DEVICE: Record<PushStatus, string> = {
+  on: 'Notifications are on for this device.',
+  off: 'Turn on notifications to hear about nudges as they happen.',
+  blocked: 'Notifications are blocked for Grow2gether. Allow them in your device settings.',
+  unavailable:
+    'Push notifications are not available on this device yet. Your inbox still shows everything.',
+};
 
 /** The switches on this screen, each covering one or more kinds of notification. */
 const GROUPS = [
@@ -33,6 +44,8 @@ export default function NotificationSettingsScreen() {
   const { data: circles } = useCircles();
   const { data: mutes } = useCircleMutes();
   const setMuted = useSetCircleMuted();
+  const { data: push } = usePushStatus();
+  const turnOnPush = useTurnOnPush();
 
   if (!settings) return <Screen title="Notifications" back="/me" />;
 
@@ -53,6 +66,33 @@ export default function NotificationSettingsScreen() {
         <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">
           {messageOf(failure, 'Could not save that. Check your connection and try again.')}
         </AppText>
+      ) : null}
+
+      {push ? (
+        <Card>
+          <View style={styles.section}>
+            <AppText variant="heading" accessibilityRole="header">
+              This device
+            </AppText>
+            <AppText variant="body" soft>
+              {DEVICE[push]}
+            </AppText>
+            {push === 'off' ? (
+              <Button
+                label={turnOnPush.isPending ? 'Asking...' : 'Turn on notifications'}
+                tone="leaf"
+                disabled={turnOnPush.isPending}
+                onPress={() => turnOnPush.mutate()}
+              />
+            ) : push === 'blocked' ? (
+              <Button
+                label="Open settings"
+                tone="plain"
+                onPress={() => Linking.openSettings().catch(() => {})}
+              />
+            ) : null}
+          </View>
+        </Card>
       ) : null}
 
       <Card>

@@ -91,9 +91,10 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 - Optional start and end dates.
 
 ### 3.6 Nudges
-- Preset messages plus optional custom text.
+- Preset messages plus optional custom text, up to 140 characters.
+- A habit can be nudged from the circle board while it is still open today for its owner.
 - Limits: one nudge per sender per habit per day; at most three nudges received per habit per day.
-- The notification offers a **Mark done** action and an **On it** quick reply.
+- The inbox entry offers **Mark done** and an **On it** quick reply, which tells the sender.
 - The nudger earns XP if the check-in follows within 3 hours.
 
 ### 3.7 Feed, reactions, comments, chat
@@ -187,13 +188,14 @@ All notifications are scheduled and sent by the server, so a habit completed on 
 
 Rules:
 - Quiet hours default to 22:30–07:00 local. Reminders the person scheduled themselves still fire.
-- Social pushes are capped at five per day; the rest land in the inbox only.
-- Every type can be switched off individually.
+- Pushes about other people's activity (reactions, comments, milestones, joins) are capped at five per day; the rest land in the inbox only. Nudges are not counted.
+- Every type can be switched off individually, and a circle can be muted. What is switched off or muted still reaches the inbox, except alerts about a person's own habits, which are not written at all.
+- A push that could not be sent within ten minutes is dropped rather than delivered late.
 
 Channels:
-- **Android:** Firebase Cloud Messaging, sent through Expo's push service.
+- **Android:** Firebase Cloud Messaging, sent directly by our dispatcher. Expo's push service is not used, because it needs an Expo account and the app is built locally.
 - **Web:** the standard Web Push API with a service worker, sent directly by our dispatcher. Expo's notification library does not cover web, so this path is built separately.
-- **iOS (later):** Apple Push Notification service through the same Expo push path.
+- **iOS (later):** Apple Push Notification service, through Firebase Cloud Messaging.
 
 Web push limits to expect: it needs permission per browser, it does not work in private windows, and on iPhone it works only after the web app is added to the Home Screen.
 
@@ -231,7 +233,7 @@ Supabase
   └─ Edge Functions                  push dispatcher, weekly recap, account deletion
         |
         v
-Expo Push → FCM (Android)        Web Push (browsers)
+FCM (Android)        Web Push (browsers)
 ```
 
 ### Client
@@ -246,7 +248,7 @@ Expo Push → FCM (Android)        Web Push (browsers)
 
 ### Server
 - Streaks, completion rates, XP and leaderboard scores are computed in Postgres, so every client sees the same numbers.
-- Notifications use an outbox: database functions insert rows into `notifications`, and a dispatcher Edge Function sends the push and records the result.
+- Notifications use an outbox: database functions insert rows into `notifications` and decide there whether each is pushed. The database calls the dispatcher Edge Function as soon as a push is queued, and again every minute while any wait; the dispatcher sends them and records the result.
 - Scheduled jobs:
 
 | Job | Frequency | Does |
@@ -275,6 +277,7 @@ Expo Push → FCM (Android)        Web Push (browsers)
 | `messages` | Circle chat |
 | `nudges` | Who nudged whom, about which habit, on which date |
 | `notifications` | Inbox and push outbox |
+| `user_settings`, `circle_mutes` | Notification preferences and muted circles, readable only by their owner |
 | `push_tokens` | Device and browser tokens per person |
 | `xp_events` | XP ledger |
 | `weekly_recaps` | Frozen weekly results per circle |
@@ -359,7 +362,7 @@ Accounts to create before stage 0:
 | Account | Used for | Cost |
 |---|---|---|
 | Supabase | Backend | Free plan |
-| Expo (EAS) | Android builds, web hosting | Free tier, limited builds per month |
+| Expo (EAS) | Not needed: Android is built locally | — |
 | Google Cloud | OAuth clients for Google sign-in | Free |
 | Firebase | Cloud Messaging for Android push | Free |
 | Google Play Console | Closed testing | 25 USD once |
@@ -416,6 +419,8 @@ These were filled in to complete the plan and are easy to change now:
 - Check-in photos are shrunk to 1280 pixels on the long side before upload.
 - Streak endings are posted to the feed, for streaks of three or more.
 - Comments are limited to 500 characters.
+- Nudges are limited to 140 characters and are not counted in the daily cap on social pushes.
+- Android pushes are sent straight to Firebase Cloud Messaging rather than through Expo's push service.
 - Chat is text only.
 - All reminders are sent by the server rather than scheduled on the device.
 - English only.

@@ -51,6 +51,29 @@ supabase db push                                                    # apply new 
 supabase gen types typescript --linked > src/lib/database.types.ts  # refresh the TypeScript types
 ```
 
+## Notifications
+
+Every notification is a row in `notifications`: it is the inbox entry and the push waiting to be sent. The database decides whether to push (type switched off, circle muted, quiet hours, daily cap, no device) and calls the `push-dispatch` Edge Function, which delivers through Firebase Cloud Messaging.
+
+One-time setup per Supabase project:
+
+```sh
+supabase functions deploy push-dispatch
+
+# Where the dispatcher is, and the publishable key to call it with
+supabase db query --linked "insert into private.app_config (key, value) values
+  ('dispatch_url', 'https://<project ref>.supabase.co/functions/v1/push-dispatch'),
+  ('publishable_key', '<publishable key>')
+  on conflict (key) do update set value = excluded.value"
+
+# The Firebase service account the dispatcher sends with (Firebase console > Project settings > Service accounts)
+supabase secrets set FCM_SERVICE_ACCOUNT="$(cat path/to/service-account.json)"
+```
+
+For the Android app to receive pushes, add the Android app (`com.lanapps.grow2gether`) to the Firebase project, put its `google-services.json` in the project root and rebuild. The file is git-ignored. Without it the app builds and runs, and notifications show in the inbox only.
+
+Until the service account is set, pushes are recorded as skipped with the note `push_not_configured`.
+
 ## Checks
 
 ```sh
@@ -68,7 +91,7 @@ npm run test:db     # database rules, against the linked Supabase project
 src/app/          routes (Expo Router)
 src/characters/   animated characters and moods
 src/components/   shared UI
-src/features/     auth, profile, circles, habits, feed and other feature logic
+src/features/     auth, profile, circles, habits, feed, nudges, notifications and other feature logic
 src/theme/        design tokens
 src/lib/          Supabase client, query setup, date helpers
 supabase/         migrations, edge functions, database tests

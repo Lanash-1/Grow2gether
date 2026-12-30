@@ -212,53 +212,61 @@ test('the owner answers "On it" once, and the sender hears about it', async () =
 
 test('a notification is pushed only when the rules allow it', async () => {
   const set = (args) => ok(ana.client.rpc('update_settings', args));
-  /** Writes a notification for Ana and returns how its push was decided. */
-  const decide = (type, circleId = null) => {
-    const [made] = sql(`
-      select private.notify(
-        '${ana.id}', '${type}', 'Title', 'Body',
-        p_circle_id => ${circleId ? `'${circleId}'` : 'null'}
-      ) as id
-    `);
-    if (!made.id) return null;
-    const [row] = sql(`select push_state, push_note from public.notifications where id = '${made.id}'`);
-    return row.push_note ?? row.push_state;
-  };
+  /** Whether a notification for Ana would be pushed now: `push`, or why not. */
+  const decide = (type, circleId = null) =>
+    sql(`
+      select coalesce(
+        private.push_decision('${ana.id}', '${type}', ${circleId ? `'${circleId}'` : 'null'}),
+        'push'
+      ) as decision
+    `)[0].decision;
+  /** Writes a notification for Ana; null if nothing was written. */
+  const write = (type) =>
+    sql(`select private.notify('${ana.id}', '${type}', 'Title', 'Body') as id`)[0].id;
 
   await set({ p_quiet_hours: false, p_muted_types: [] });
   assert.equal(decide('nudge'), 'no_device');
 
   await ok(ana.client.rpc('register_push_token', { p_platform: 'android', p_token: 'test-device-ana' }));
-  assert.equal(decide('nudge', circle.id), 'pending');
+  assert.equal(decide('nudge', circle.id), 'push');
 
   // A type switched off still reaches the inbox, unless it is an alert about
   // the person's own habits.
   await set({ p_muted_types: ['nudge', 'reminder'] });
   assert.equal(decide('nudge'), 'type_off');
-  assert.equal(decide('reminder'), null);
+  assert.equal(write('reminder'), null);
+  const kept = write('nudge');
+  const [row] = sql(`select push_state, push_note from public.notifications where id = '${kept}'`);
+  assert.deepEqual(row, { push_state: 'skipped', push_note: 'type_off' });
   await set({ p_muted_types: [] });
 
   await ok(ana.client.rpc('set_circle_muted', { p_circle_id: circle.id, p_muted: true }));
   assert.equal(decide('nudge', circle.id), 'circle_muted');
-  assert.equal(decide('nudge', solo.id), 'pending');
+  assert.equal(decide('nudge', solo.id), 'push');
   await ok(ana.client.rpc('set_circle_muted', { p_circle_id: circle.id, p_muted: false }));
-  assert.equal(decide('nudge', circle.id), 'pending');
+  assert.equal(decide('nudge', circle.id), 'push');
 
   // Quiet all day, near enough: only reminders the person set get through.
   await set({ p_quiet_hours: true, p_quiet_start: '00:00', p_quiet_end: '23:59:59' });
   assert.equal(decide('nudge'), 'quiet_hours');
-  assert.equal(decide('reminder'), 'pending');
+  assert.equal(decide('reminder'), 'push');
   // The same window written the other way round is the single second before midnight.
   await set({ p_quiet_start: '23:59:59', p_quiet_end: '00:00' });
-  assert.equal(decide('nudge'), 'pending');
+  assert.equal(decide('nudge'), 'push');
   await set({ p_quiet_hours: false });
 
   // Five pushes a day about other people's activity; nudges are not counted.
-  for (const type of ['reaction', 'comment', 'reaction', 'member_joined', 'friend_milestone']) {
-    assert.equal(decide(type), 'pending');
-  }
+  const pushed = ['reaction', 'comment', 'reaction', 'member_joined']
+    .map((type) => `('${ana.id}', '${type}', 'Title', 'Body', 'sent')`)
+    .join(', ');
+  sql(`insert into public.notifications (user_id, type, title, body, push_state) values ${pushed}`);
+  assert.equal(decide('friend_milestone'), 'push');
+  sql(`
+    insert into public.notifications (user_id, type, title, body, push_state)
+    values ('${ana.id}', 'friend_milestone', 'Title', 'Body', 'sent')
+  `);
   assert.equal(decide('reaction'), 'daily_cap');
-  assert.equal(decide('nudge'), 'pending');
+  assert.equal(decide('nudge'), 'push');
 
   await ok(ana.client.rpc('unregister_push_token', { p_token: 'test-device-ana' }));
   assert.equal(decide('nudge'), 'no_device');
@@ -310,37 +318,43 @@ test('only the dispatcher can claim pushes and report on them', async () => {
   await ok(cy.client.rpc('register_push_token', { p_platform: 'android', p_token: 'test-device-ben' }));
   await ok(ben.client.rpc('update_settings', { p_quiet_hours: false }));
 
-  const make = () =>
-    sql(`select private.notify('${ben.id}', 'nudge', 'Title', 'Body') as id`)[0].id;
-  const first = make();
-  const second = make();
   const state = (id) =>
     sql(`select push_state, push_note from public.notifications where id = '${id}'`)[0];
-  assert.equal(state(first).push_state, 'pending');
-
-  const claimed = sql('select * from public.claim_pushes(200)');
-  // Anything claimed that is not this test's goes straight back in the queue.
-  const others = claimed.filter((row) => ![first, second].includes(row.notification_id));
-  if (others.length > 0) {
-    const ids = others.map((row) => `'${row.notification_id}'`).join(', ');
+  /** Puts back what a claim took that is not this test's, for the real dispatcher. */
+  const release = (rows) => {
+    // When a claim comes back empty, the query tool answers with the rows of
+    // the statement before it; those are not claims.
+    const ids = rows
+      .filter((row) => row.notification_id)
+      .map((row) => `'${row.notification_id}'`)
+      .join(', ');
+    if (!ids) return;
     sql(`update public.notifications set push_state = 'pending', pushed_at = null where id in (${ids})`);
-  }
-  const mine = claimed.find((row) => row.notification_id === first);
-  assert.equal(mine.title, 'Title');
+  };
+
+  // Queued and claimed in one transaction, before the real dispatcher can see them.
+  const claimed = sql(`
+    select private.notify('${ben.id}', 'nudge', 'First test push', 'Body');
+    select private.notify('${ben.id}', 'nudge', 'Second test push', 'Body');
+    select * from public.claim_pushes(200);
+  `);
+  const first = claimed.find((row) => row.title === 'First test push');
+  const second = claimed.find((row) => row.title === 'Second test push');
+  release(claimed.filter((row) => row !== first && row !== second));
+  assert.ok(first && second);
   assert.deepEqual(
-    mine.tokens.map((t) => `${t.platform}:${t.token}`),
+    first.tokens.map((t) => `${t.platform}:${t.token}`),
     ['web:https://push.example/ben'],
   );
-  assert.equal(state(first).push_state, 'sending');
+  assert.equal(state(first.notification_id).push_state, 'sending');
   // Claimed once only.
-  assert.equal(
-    sql('select * from public.claim_pushes(200)').filter((row) => row.notification_id === first).length,
-    0,
-  );
+  const again = sql('select * from public.claim_pushes(200)');
+  release(again);
+  assert.equal(again.some((row) => row.notification_id === first.notification_id), false);
 
   const results = JSON.stringify([
-    { notification_id: first, state: 'sent', note: null },
-    { notification_id: second, state: 'failed', note: 'device_gone' },
+    { notification_id: first.notification_id, state: 'sent', note: null },
+    { notification_id: second.notification_id, state: 'failed', note: 'device_gone' },
   ]);
   sql(`
     select public.finish_pushes(
@@ -348,17 +362,24 @@ test('only the dispatcher can claim pushes and report on them', async () => {
       array(select id from public.push_tokens where token = 'https://push.example/ben')
     )
   `);
-  assert.deepEqual(state(first), { push_state: 'sent', push_note: null });
-  assert.deepEqual(state(second), { push_state: 'failed', push_note: 'device_gone' });
+  assert.deepEqual(state(first.notification_id), { push_state: 'sent', push_note: null });
+  assert.deepEqual(state(second.notification_id), { push_state: 'failed', push_note: 'device_gone' });
   const [left] = sql(`select count(*) as n from public.push_tokens where user_id = '${ben.id}'`);
   assert.equal(Number(left.n), 0);
 
   // A push that waited too long is dropped rather than sent late.
   await ok(ben.client.rpc('register_push_token', { p_platform: 'android', p_token: 'test-device-ben-2' }));
-  const stale = make();
-  assert.equal(state(stale).push_state, 'pending');
-  sql(`update public.notifications set created_at = now() - interval '11 minutes' where id = '${stale}'`);
-  const later = sql('select * from public.claim_pushes(200)');
-  assert.equal(later.some((row) => row.notification_id === stale), false);
-  assert.deepEqual(state(stale), { push_state: 'skipped', push_note: 'expired' });
+  const later = sql(`
+    select private.notify('${ben.id}', 'nudge', 'Stale test push', 'Body');
+    update public.notifications set created_at = now() - interval '11 minutes'
+    where user_id = '${ben.id}' and title = 'Stale test push';
+    select * from public.claim_pushes(200);
+  `);
+  release(later);
+  assert.equal(later.some((row) => row.title === 'Stale test push'), false);
+  const [stale] = sql(`
+    select push_state, push_note from public.notifications
+    where user_id = '${ben.id}' and title = 'Stale test push'
+  `);
+  assert.deepEqual(stale, { push_state: 'skipped', push_note: 'expired' });
 });

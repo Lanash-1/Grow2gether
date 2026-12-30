@@ -1,8 +1,11 @@
+import { forgetPush } from '@/features/notifications/push';
 import { getSupabase } from '@/lib/supabase';
 
 import { signOutOfGoogle } from './google-sign-in';
 
 export async function signOut(): Promise<void> {
+  // While still signed in: this device must stop getting this person's pushes.
+  await forgetPush().catch(() => {});
   await signOutOfGoogle();
   const { error } = await getSupabase().auth.signOut();
   if (error) throw error;

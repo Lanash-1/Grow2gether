@@ -42,6 +42,13 @@
         }
       ],
       [
+        "expo-notifications",
+        {
+          "color": "#2ED573",
+          "defaultChannel": "default"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Allow Grow2gether to choose a photo for your check-in.",
