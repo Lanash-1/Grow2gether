@@ -102,6 +102,42 @@ The app keeps each person's own habits, goals, circles and inbox on the device (
 
 To try it on the Android emulator: `adb shell cmd connectivity airplane-mode enable`, then `disable`. A debug build loads its code from the dev server over the emulated network, which airplane mode cuts, so it cannot be restarted while offline unless it reaches the dev server over USB instead (`adb reverse tcp:8081 tcp:8081`, with the app's dev server host set to `localhost:8081`). A release build carries its code and has no such need.
 
+## Release
+
+Values for a release go in `.env.production.local` (git-ignored, same keys as `.env.example`). Release builds read it before `.env.local`, so what is set there wins. At least `EXPO_PUBLIC_WEB_URL` differs: the address the web app is served from.
+
+Before the first release:
+
+- Turn off anonymous sign-ins in the Supabase project (Authentication > Sign In / Providers) and remove the test people and their data. `npm run test:db` needs anonymous sign-ins, so run it against a project that still has them.
+- Set the push credentials (see Notifications) and a contact address for the privacy page (`EXPO_PUBLIC_CONTACT_EMAIL`).
+
+### Android
+
+```sh
+# Once: the upload key. Keep the file and its password safe.
+keytool -genkeypair -v -storetype PKCS12 -keyalg RSA -keysize 2048 \
+  -validity 10000 -alias upload -keystore ~/grow2gether-upload.jks
+
+# Each release: raise "version" and "android.versionCode" in app.json, then
+scripts/build-android-bundle.sh ~/grow2gether-upload.jks
+```
+
+The script asks for the keystore password and writes `android/app/build/outputs/bundle/release/app-release.aab`, the file to upload in the Play Console. Google signs what testers install with its own app-signing key, so Google sign-in needs an Android OAuth client for that key's SHA-1 (Play Console > Test and release > App integrity) as well as one for the upload key, each added to the Supabase Google provider's client IDs.
+
+To try a release build on a device without Play: `npx expo run:android --variant release`. It is signed with the debug key.
+
+The listing text, the answers for the data safety form and the store graphics are in [docs/STORE_LISTING.md](docs/STORE_LISTING.md) and `store/`.
+
+### Web
+
+```sh
+npx expo export --platform web   # writes dist/
+```
+
+Serve `dist/` from any static host over https, with every path that is not a file answered by `index.html` (the app does its own routing), and `sw.js` not cached for long. Then add the address to the Web OAuth client's authorized JavaScript origins and set it as `EXPO_PUBLIC_WEB_URL` for the next builds of both apps, so invite links point at it. The privacy policy is then at `/privacy` and account deletion at `/delete-account`: the two addresses the Play Console asks for.
+
+The icons are drawn from `assets/brand/icon.svg`; `python3 scripts/render-icons.py` renders them again after a change.
+
 ## Checks
 
 ```sh
@@ -124,7 +160,8 @@ src/theme/        design tokens
 src/lib/          Supabase client, query setup, date helpers
 supabase/         migrations, edge functions (push-dispatch, delete-account), database tests
 public/           files the web app serves as they are: service worker, manifest, icons
-scripts/          one-time setup helpers
-assets/           images bundled into the apps; brand/icon.svg is the source of the icons
-docs/             product plan
+scripts/          setup and release helpers
+assets/           images bundled into the apps; brand/ holds the drawings the icons are rendered from
+docs/             product plan, store listing
+store/            graphics for the Play Store listing
 ```

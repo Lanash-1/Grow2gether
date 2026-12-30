@@ -2,7 +2,7 @@
   "expo": {
     "name": "Grow2gether",
     "slug": "grow2gether",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "grow2gether",
@@ -10,11 +10,11 @@
     "android": {
       "package": "com.lanapps.grow2gether",
       "adaptiveIcon": {
-        "backgroundColor": "#2ED573",
+        "backgroundColor": "#FFC531",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "versionCode": 1,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -28,7 +28,7 @@
         {
           "backgroundColor": "#FFF7E8",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76,
+          "imageWidth": 140,
           "dark": {
             "backgroundColor": "#14122B"
           }
@@ -44,6 +44,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/images/notification-icon.png",
           "color": "#2ED573",
           "defaultChannel": "default"
         }

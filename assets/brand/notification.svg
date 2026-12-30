@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <g transform="translate(-4 -1.4) scale(2.6)">
+    <defs>
+      <mask id="face" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+        <rect width="200" height="200" fill="#fff"/>
+        <circle cx="78" cy="118" r="11" fill="#000"/>
+        <circle cx="122" cy="118" r="11" fill="#000"/>
+        <path d="M88 137 Q100 159 112 137 Z" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+      </mask>
+    </defs>
+    <g mask="url(#face)" fill="#FFFFFF" stroke="#FFFFFF" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M100 60 L100 36" stroke-width="7" fill="none"/>
+      <path d="M100 38 C112 14 138 10 148 17 C146 37 123 49 100 38 Z" stroke-width="5"/>
+      <path d="M100 42 C91 25 71 21 62 27 C65 43 83 51 100 42 Z" stroke-width="5"/>
+      <ellipse cx="76" cy="180" rx="15" ry="8" stroke-width="5"/>
+      <ellipse cx="124" cy="180" rx="15" ry="8" stroke-width="5"/>
+      <path d="M100 52 C141 52 166 84 166 122 C166 160 139 180 100 180 C61 180 34 160 34 122 C34 84 59 52 100 52 Z" stroke-width="6"/>
+    </g>
+  </g>
+</svg>
