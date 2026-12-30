@@ -2,7 +2,8 @@
 // Makes the key pair that lets this project push to browsers, and puts each
 // half where it belongs:
 //
-//   - the public key in .env.local, for the web app to subscribe with
+//   - the public key in .env.local and .env.production, for the web app to
+//     subscribe with
 //   - the private key in the Supabase project's secrets, for the dispatcher
 //
 // The private key is never printed and never written inside the repository.
