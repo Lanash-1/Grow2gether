@@ -53,7 +53,7 @@ supabase gen types typescript --linked > src/lib/database.types.ts  # refresh th
 
 ## Notifications
 
-Every notification is a row in `notifications`: it is the inbox entry and the push waiting to be sent. The database decides whether to push (type switched off, circle muted, quiet hours, daily cap, no device) and calls the `push-dispatch` Edge Function, which delivers through Firebase Cloud Messaging.
+Every notification is a row in `notifications`: it is the inbox entry and the push waiting to be sent. The database decides whether to push (type switched off, circle muted, quiet hours, daily cap, no device) and calls the `push-dispatch` Edge Function, which delivers to Android through Firebase Cloud Messaging and to browsers through Web Push.
 
 One-time setup per Supabase project:
 
@@ -72,7 +72,19 @@ supabase secrets set FCM_SERVICE_ACCOUNT="$(cat path/to/service-account.json)"
 
 For the Android app to receive pushes, add the Android app (`com.lanapps.grow2gether`) to the Firebase project, put its `google-services.json` in the project root and rebuild. The file is git-ignored. Without it the app builds and runs, and notifications show in the inbox only.
 
-Until the service account is set, pushes are recorded as skipped with the note `push_not_configured`.
+### Web push
+
+Browsers get pushes through the standard Web Push API: a small service worker (`public/sw.js`) shows them, and the dispatcher encrypts each message for the browser and signs the request with the project's VAPID key pair. No Firebase is involved. One command makes the pair and stores both halves:
+
+```sh
+node scripts/setup-web-push.mjs --subject mailto:you@example.com
+```
+
+It writes the public key to `.env.local` as `EXPO_PUBLIC_VAPID_PUBLIC_KEY` and stores the private key as a secret of the Edge Function, without printing it. The subject is a contact the push services (Google, Mozilla, Apple, Microsoft) can use if something goes wrong. Restart the dev server afterwards, and set the same public key wherever the web app is built for release.
+
+Without the key the web app runs with no push, and says so under Me > Notifications. Browsers allow push only on https or `localhost`, not in private windows, and on an iPhone only once the app is added to the Home Screen (which the web manifest in `public/` makes possible).
+
+Until credentials are set for a kind of device, pushes to it are recorded as skipped with the note `push_not_configured`.
 
 ## Checks
 
@@ -95,5 +107,8 @@ src/features/     auth, profile, circles, habits, goals, challenges, feed, chat,
 src/theme/        design tokens
 src/lib/          Supabase client, query setup, date helpers
 supabase/         migrations, edge functions, database tests
+public/           files the web app serves as they are: service worker, manifest, icons
+scripts/          one-time setup helpers
+assets/           images bundled into the apps; brand/icon.svg is the source of the icons
 docs/             product plan
 ```

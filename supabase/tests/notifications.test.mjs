@@ -311,13 +311,55 @@ test('people mark their own notifications read', async () => {
   await failure(ana.client.from('notifications').update({ title: 'Edited' }).eq('user_id', ana.id));
 });
 
+// A browser's public key and secret, as a subscription gives them.
+const BROWSER_KEYS = {
+  p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+  auth: 'BTBZMqHH6r4Tts7J_aSIgg',
+};
+
+test('a browser registers with a push address and its keys, and nothing else is kept', async () => {
+  const register = (token, keys, platform = 'web') =>
+    cy.client.rpc('register_push_token', { p_platform: platform, p_token: token, p_web_keys: keys });
+  const stored = () =>
+    sql(`select platform, token, web_keys from public.push_tokens where user_id = '${cy.id}' order by token`);
+
+  await ok(register('https://push.example/cy', { ...BROWSER_KEYS, extra: 'dropped' }));
+  // A phone has no keys; any that are sent are ignored.
+  await ok(register('test-device-cy', BROWSER_KEYS, 'android'));
+  assert.deepEqual(stored(), [
+    { platform: 'web', token: 'https://push.example/cy', web_keys: BROWSER_KEYS },
+    { platform: 'android', token: 'test-device-cy', web_keys: null },
+  ]);
+
+  // Not an https address, or keys that are missing or malformed.
+  await failure(register('http://push.example/cy', BROWSER_KEYS));
+  await failure(register('push.example/cy', BROWSER_KEYS));
+  await failure(register('https://push.example/cy 2', BROWSER_KEYS));
+  await failure(register('https://push.example/cy2', null));
+  await failure(register('https://push.example/cy2', { p256dh: BROWSER_KEYS.p256dh }));
+  await failure(register('https://push.example/cy2', { ...BROWSER_KEYS, auth: 'short' }));
+  await failure(register('https://push.example/cy2', { ...BROWSER_KEYS, p256dh: 'not a key' }));
+  await failure(register('https://push.example/cy2', { ...BROWSER_KEYS, auth: 42 }));
+  assert.equal(stored().length, 2);
+
+  await ok(cy.client.rpc('unregister_push_token', { p_token: 'https://push.example/cy' }));
+  await ok(cy.client.rpc('unregister_push_token', { p_token: 'test-device-cy' }));
+  assert.equal(stored().length, 0);
+});
+
 test('only the dispatcher can claim pushes and report on them', async () => {
   await failure(ben.client.rpc('claim_pushes'));
   await failure(ben.client.rpc('finish_pushes', { p_results: [] }));
   await failure(ben.client.from('push_tokens').select('token'));
 
   await ok(ben.client.rpc('register_push_token', { p_platform: 'android', p_token: 'test-device-ben' }));
-  await ok(ben.client.rpc('register_push_token', { p_platform: 'web', p_token: 'https://push.example/ben' }));
+  await ok(
+    ben.client.rpc('register_push_token', {
+      p_platform: 'web',
+      p_token: 'https://push.example/ben',
+      p_web_keys: BROWSER_KEYS,
+    }),
+  );
   // The same device again, now signed in as Cy: it moves to Cy.
   await ok(cy.client.rpc('register_push_token', { p_platform: 'android', p_token: 'test-device-ben' }));
   await ok(ben.client.rpc('update_settings', { p_quiet_hours: false }));

@@ -230,16 +230,16 @@ Rules:
 
 Channels:
 - **Android:** Firebase Cloud Messaging, sent directly by our dispatcher. Expo's push service is not used, because it needs an Expo account and the app is built locally.
-- **Web:** the standard Web Push API with a service worker, sent directly by our dispatcher. Expo's notification library does not cover web, so this path is built separately.
+- **Web:** the standard Web Push API with a service worker, sent directly by our dispatcher, which encrypts each message for the browser and signs the request with the project's own key pair (VAPID). Expo's notification library does not cover web, so this path is built separately. The dispatcher sends only to the push services browsers use (Google, Mozilla, Apple, Microsoft), since the address to send to comes from the browser. Clicking a notification brings the open app to the right screen, or opens the inbox if the app is closed.
 - **iOS (later):** Apple Push Notification service, through Firebase Cloud Messaging.
 
-Web push limits to expect: it needs permission per browser, it does not work in private windows, and on iPhone it works only after the web app is added to the Home Screen.
+Web push limits to expect: it needs permission per browser, it does not work in private windows, and on iPhone it works only after the web app is added to the Home Screen. The web app has a manifest and icons so that it can be added there.
 
 ---
 
 ## 5. Screens
 
-Mobile uses five bottom tabs. Web uses the same routes with a left sidebar and two-column layouts above 900px.
+Mobile uses five bottom tabs. Web uses the same routes, with a left sidebar above 900px. From 1240px, screens with supporting content show it in a second column: Today puts the circles beside the person's habits, and a circle keeps its feed in view beside the selected view (so Feed is not a tab there).
 
 | Tab | Screens |
 |---|---|
@@ -250,6 +250,8 @@ Mobile uses five bottom tabs. Web uses the same routes with a left sidebar and t
 | Me | Profile, buddy editor (character, color and names), XP history, notification settings, a link to the habit list |
 
 Other: onboarding flow, join-by-link landing page, privacy policy, account deletion page.
+
+The join page is where an invite link lands. Signed out, it shows the invite code and a sign-in button, and remembers the invite through sign-in and onboarding. In a browser it also says how to use the code in the Android app; on an Android phone it offers to open the invite in the app, and links to the app's store page once that address is configured. A link whose code cannot be a real one says so without asking the person to sign in.
 
 A member's profile is opened from the Ranks or Members view. It shows their buddy and level, the circles the two people share, and the habits and goals they share with those circles, and nothing else.
 

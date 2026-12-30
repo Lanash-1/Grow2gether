@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -20,14 +20,25 @@ import { messageOf } from '@/lib/errors';
 import { clockTime, parseTime } from '@/lib/times';
 import { palette, space, type AccentName } from '@/theme/tokens';
 
+const ON_WEB = Platform.OS === 'web';
+
 /** What to tell the person about pushes on the device in their hand. */
-const DEVICE: Record<PushStatus, string> = {
-  on: 'Notifications are on for this device.',
-  off: 'Turn on notifications to hear about nudges as they happen.',
-  blocked: 'Notifications are blocked for Grow2gether. Allow them in your device settings.',
-  unavailable:
-    'Push notifications are not available on this device yet. Your inbox still shows everything.',
-};
+const DEVICE: Record<PushStatus, string> = ON_WEB
+  ? {
+      on: 'Notifications are on for this browser.',
+      off: 'Turn on notifications to hear about nudges as they happen, even with this tab closed.',
+      blocked:
+        'Notifications are blocked for Grow2gether. Allow them in this site’s settings, next to the address bar, then reload.',
+      unavailable:
+        'This browser cannot get push notifications here. They need a regular (not private) window, and on an iPhone the app added to the Home Screen. Your inbox still shows everything.',
+    }
+  : {
+      on: 'Notifications are on for this device.',
+      off: 'Turn on notifications to hear about nudges as they happen.',
+      blocked: 'Notifications are blocked for Grow2gether. Allow them in your device settings.',
+      unavailable:
+        'Push notifications are not available on this device yet. Your inbox still shows everything.',
+    };
 
 /** A switch on this screen, covering one or more kinds of notification. */
 type Group = { label: string; description: string; types: string[] };
@@ -134,7 +145,7 @@ export default function NotificationSettingsScreen() {
         <Card>
           <View style={styles.section}>
             <AppText variant="heading" accessibilityRole="header">
-              This device
+              {ON_WEB ? 'This browser' : 'This device'}
             </AppText>
             <AppText variant="body" soft>
               {DEVICE[push]}
@@ -146,7 +157,7 @@ export default function NotificationSettingsScreen() {
                 disabled={turnOnPush.isPending}
                 onPress={() => turnOnPush.mutate()}
               />
-            ) : push === 'blocked' ? (
+            ) : push === 'blocked' && !ON_WEB ? (
               <Button
                 label="Open settings"
                 tone="plain"

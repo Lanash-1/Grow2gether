@@ -130,6 +130,18 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
             icon={<Plus size={24} color={theme.text} strokeWidth={2.5} />}
           />
         </Link>
+      }
+      aside={
+        circles.data && circles.data.length > 0 && shared.data ? (
+          <View style={styles.section}>
+            <AppText variant="label" soft accessibilityRole="header">
+              YOUR CIRCLES TODAY
+            </AppText>
+            {circles.data.map((circle) => (
+              <CircleStrip key={circle.id} circle={circle} habits={shared.data} userId={userId} />
+            ))}
+          </View>
+        ) : undefined
       }>
       {habits.isPending ? null : habits.isError ? (
         <Card>
@@ -250,17 +262,6 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
 
         </>
       )}
-
-      {circles.data && circles.data.length > 0 && shared.data ? (
-        <View style={styles.section}>
-          <AppText variant="label" soft accessibilityRole="header">
-            YOUR CIRCLES TODAY
-          </AppText>
-          {circles.data.map((circle) => (
-            <CircleStrip key={circle.id} circle={circle} habits={shared.data} userId={userId} />
-          ))}
-        </View>
-      ) : null}
 
       {active.length > 0 ? (
         <Link href="/habits" asChild>

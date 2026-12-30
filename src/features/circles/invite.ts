@@ -27,11 +27,25 @@ export function inviteMessage(circleName: string, code: string): string {
   return `Join my circle "${circleName}" on Grow2gether.\n\n${where}Invite code: ${formatInviteCode(code)}`;
 }
 
+/**
+ * Whether a normalized code has the shape of an invite code: eight letters
+ * and digits, without the ones that are easily mistaken for each other. It
+ * says nothing about whether the code leads to a circle.
+ */
+export function looksLikeInviteCode(code: string): boolean {
+  return /^[A-HJ-NP-Z2-9]{8}$/.test(code);
+}
+
 /** Pulls an invite code out of a scanned QR code: a join link or the bare code. */
 export function inviteCodeFromScan(text: string): string | null {
   const fromLink = text.match(/\/join\/([A-Za-z0-9-]+)/);
   const code = normalizeInviteCode(fromLink ? fromLink[1] : text);
-  return /^[A-HJ-NP-Z2-9]{8}$/.test(code) ? code : null;
+  return looksLikeInviteCode(code) ? code : null;
+}
+
+/** The link that opens a circle's join page in the installed app, whatever the web address is. */
+export function appInviteLink(code: string): string {
+  return `grow2gether://join/${code}`;
 }
 
 type PendingInvite = {

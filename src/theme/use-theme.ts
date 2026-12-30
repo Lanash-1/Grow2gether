@@ -10,3 +10,8 @@ export function useTheme(): Theme {
 export function useIsWide(): boolean {
   return useWindowDimensions().width >= layout.wideBreakpoint;
 }
+
+/** True when the window has room for a second column beside a screen's content. */
+export function useIsRoomy(): boolean {
+  return useWindowDimensions().width >= layout.roomyBreakpoint;
+}

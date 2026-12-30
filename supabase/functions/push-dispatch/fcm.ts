@@ -68,15 +68,25 @@ export type PushOutcome = {
   note: string | null;
 };
 
+/** The kinds of device the dispatcher knows how to reach. */
+export const SUPPORTED = ['android', 'web'] as const;
+export type Supported = (typeof SUPPORTED)[number];
+
+/** The devices of a push that can be sent to with the credentials the project has. */
+export function reachable(push: ClaimedPush, configured: readonly Supported[]): PushToken[] {
+  const kinds: readonly string[] = configured;
+  return push.tokens.filter((token) => kinds.includes(token.platform));
+}
+
 /**
  * What to record for a push, from how each device went. `results` holds one
- * entry per device that was tried; `configured` is false when the project has
- * no push credentials yet.
+ * entry per device that was tried; `configured` names the kinds of device the
+ * project has push credentials for.
  */
 export function summarize(
   push: ClaimedPush,
   results: readonly SendResult[],
-  configured: boolean,
+  configured: readonly Supported[],
 ): PushOutcome {
   const done = (state: PushOutcome['state'], note: string | null): PushOutcome => ({
     notification_id: push.notification_id,
@@ -84,10 +94,8 @@ export function summarize(
     note,
   });
   if (push.tokens.length === 0) return done('skipped', 'no_device');
-  if (!push.tokens.some((token) => token.platform === 'android')) {
-    return done('skipped', 'no_supported_device');
-  }
-  if (!configured) return done('skipped', 'push_not_configured');
+  if (reachable(push, SUPPORTED).length === 0) return done('skipped', 'no_supported_device');
+  if (reachable(push, configured).length === 0) return done('skipped', 'push_not_configured');
   if (results.some((result) => result.ok)) return done('sent', null);
   const failure = results.find((result) => !result.ok);
   return done('failed', failure && !failure.ok ? failure.note : 'not_sent');

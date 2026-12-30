@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout, space } from '@/theme/tokens';
-import { useIsWide, useTheme } from '@/theme/use-theme';
+import { useIsRoomy, useIsWide, useTheme } from '@/theme/use-theme';
 
 import { AppText } from './app-text';
 import { IconButton } from './icon-button';
@@ -24,13 +24,20 @@ export type ScreenProps = {
    * place however the page was reached.
    */
   back?: Href;
+  /**
+   * Content that supports the rest, such as a circle's feed. On a roomy
+   * window it gets a column of its own at the right; otherwise it follows
+   * the rest of the page.
+   */
+  aside?: ReactNode;
   children?: ReactNode;
 };
 
 /** Scrolling page with a title header, centered at a readable width. */
-export function Screen({ title, subtitle, leading, action, back, children }: ScreenProps) {
+export function Screen({ title, subtitle, leading, action, back, aside, children }: ScreenProps) {
   const theme = useTheme();
   const wide = useIsWide();
+  const split = useIsRoomy() && !!aside;
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
@@ -49,7 +56,7 @@ export function Screen({ title, subtitle, leading, action, back, children }: Scr
             paddingHorizontal: wide ? space.xxl : space.lg,
           },
         ]}>
-        <View style={styles.column}>
+        <View style={[styles.column, split && styles.splitColumn]}>
           {back ? (
             <IconButton
               label="Back"
@@ -71,7 +78,17 @@ export function Screen({ title, subtitle, leading, action, back, children }: Scr
             </View>
             {action}
           </View>
-          {children}
+          {split ? (
+            <View style={styles.columns}>
+              <View style={styles.main}>{children}</View>
+              <View style={styles.aside}>{aside}</View>
+            </View>
+          ) : (
+            <>
+              {children}
+              {aside}
+            </>
+          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -86,6 +103,24 @@ const styles = StyleSheet.create({
   column: {
     width: '100%',
     maxWidth: layout.contentMaxWidth,
+    gap: space.xl,
+  },
+  splitColumn: {
+    maxWidth: layout.contentMaxWidth + space.xxl + layout.asideWidth,
+  },
+  columns: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.xxl,
+  },
+  main: {
+    flex: 1,
+    // Lets long text inside shrink instead of pushing the aside out.
+    minWidth: 0,
+    gap: space.xl,
+  },
+  aside: {
+    width: layout.asideWidth,
     gap: space.xl,
   },
   header: {

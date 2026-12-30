@@ -9,6 +9,7 @@ import { queryClient } from '@/lib/query';
 import { getSupabase } from '@/lib/supabase';
 
 import { linkFor } from './links';
+import { targetOf } from './target';
 
 /**
  * Whether this device gets pushes. `off`: the person has not allowed them yet
@@ -90,26 +91,6 @@ export async function forgetPush(): Promise<void> {
   const token = deviceToken;
   deviceToken = null;
   await getSupabase().rpc('unregister_push_token', { p_token: token });
-}
-
-/** What a push carries for the app: set by the dispatcher, read when it is tapped. */
-function targetOf(data: Record<string, unknown> | undefined) {
-  let fields = data ?? {};
-  // Depending on how the message was delivered, the fields arrive as an
-  // object or as JSON text under `body`.
-  if (typeof fields.body === 'string') {
-    try {
-      fields = JSON.parse(fields.body);
-    } catch {
-      return null;
-    }
-  }
-  if (typeof fields.type !== 'string') return null;
-  return {
-    type: fields.type,
-    circle_id: typeof fields.circleId === 'string' ? fields.circleId : null,
-    habit_id: typeof fields.habitId === 'string' ? fields.habitId : null,
-  };
 }
 
 /**

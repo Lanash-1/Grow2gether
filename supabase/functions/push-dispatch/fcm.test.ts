@@ -5,6 +5,7 @@ import {
   androidMessage,
   base64Url,
   pemToDer,
+  reachable,
   readFcmResponse,
   summarize,
   type ClaimedPush,
@@ -13,6 +14,7 @@ import {
 
 const android: PushToken = { id: 't1', platform: 'android', token: 'device-1', web_keys: null };
 const web: PushToken = { id: 't2', platform: 'web', token: 'https://push.example/x', web_keys: {} };
+const iphone: PushToken = { id: 't3', platform: 'ios', token: 'device-3', web_keys: null };
 
 const push = (tokens: PushToken[]): ClaimedPush => ({
   notification_id: 'n1',
@@ -60,23 +62,38 @@ test('responses are read as delivered, device gone, or failed', () => {
 
 test('a push is sent if any device took it', () => {
   const failed = { ok: false, dead: false, note: 'fcm_503' } as const;
-  assert.deepEqual(summarize(push([android, android]), [failed, { ok: true }], true), {
+  assert.deepEqual(summarize(push([android, android]), [failed, { ok: true }], ['android']), {
     notification_id: 'n1',
     state: 'sent',
     note: null,
   });
-  assert.deepEqual(summarize(push([android]), [failed], true), {
+  assert.deepEqual(summarize(push([android]), [failed], ['android']), {
     notification_id: 'n1',
     state: 'failed',
     note: 'fcm_503',
   });
+  // A phone that failed and a browser that took it still count as sent.
+  assert.equal(
+    summarize(push([android, web]), [failed, { ok: true }], ['android', 'web']).state,
+    'sent',
+  );
 });
 
 test('a push with nowhere to go is skipped, with the reason', () => {
-  assert.equal(summarize(push([]), [], true).note, 'no_device');
-  assert.equal(summarize(push([web]), [], true).note, 'no_supported_device');
-  assert.equal(summarize(push([android]), [], false).note, 'push_not_configured');
-  assert.equal(summarize(push([android]), [], false).state, 'skipped');
+  assert.equal(summarize(push([]), [], ['android', 'web']).note, 'no_device');
+  assert.equal(summarize(push([iphone]), [], ['android', 'web']).note, 'no_supported_device');
+  assert.equal(summarize(push([android]), [], []).note, 'push_not_configured');
+  assert.equal(summarize(push([android]), [], []).state, 'skipped');
+  // Credentials for one kind of device do not help a person who only has the other.
+  assert.equal(summarize(push([web]), [], ['android']).note, 'push_not_configured');
+  assert.equal(summarize(push([android]), [], ['web']).note, 'push_not_configured');
+});
+
+test('only devices the project has credentials for are tried', () => {
+  const all = push([android, web, iphone]);
+  assert.deepEqual(reachable(all, ['android', 'web']), [android, web]);
+  assert.deepEqual(reachable(all, ['web']), [web]);
+  assert.deepEqual(reachable(all, []), []);
 });
 
 test('tokens are written in URL-safe base64 without padding', () => {

@@ -131,5 +131,8 @@ export const layout = {
   wideBreakpoint: 900,
   sidebarWidth: 248,
   contentMaxWidth: 720,
+  /** Above this width a screen with secondary content shows it in a second column. */
+  roomyBreakpoint: 1240,
+  asideWidth: 380,
   tabBarHeight: 68,
 } as const;

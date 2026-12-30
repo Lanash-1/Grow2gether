@@ -35,7 +35,7 @@ import { deviceTimezone } from '@/features/profile/api';
 import { levelForXp } from '@/features/profile/levels';
 import { messageOf } from '@/lib/errors';
 import { space, type AccentName } from '@/theme/tokens';
-import { useTheme } from '@/theme/use-theme';
+import { useIsRoomy, useTheme } from '@/theme/use-theme';
 
 const MAX_MEMBERS = 12;
 
@@ -50,6 +50,9 @@ const VIEWS = [
 ] as const;
 
 type CircleView = (typeof VIEWS)[number]['value'];
+
+/** On a roomy window the feed has a column of its own, so it is not a tab. */
+const VIEWS_BESIDE_FEED = VIEWS.filter((view) => view.value !== 'feed');
 
 /** The view a link asks for, such as `view=feed` from a notification about a post. */
 function viewNamed(name: string | undefined): CircleView | undefined {
@@ -83,6 +86,7 @@ export default function CircleScreen() {
   }
   const [menuFor, setMenuFor] = useState<CircleMember | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const roomy = useIsRoomy();
 
   if (isPending) return <Screen title="" back="/circles" />;
   if (!circle) return <CircleUnavailable />;
@@ -91,6 +95,18 @@ export default function CircleScreen() {
   const count = circle.members.length;
   const unread = unreadByCircle?.[circle.id] ?? 0;
   const mutation = pending?.action === 'remove' ? removeMember : transferOwnership;
+  // With the feed always in view, a link to it lands on the circle's day.
+  const shown: CircleView = roomy && view === 'feed' ? 'board' : view;
+  const feed = (
+    <CircleFeed
+      circle={circle}
+      userId={userId}
+      onOpenRecap={() => {
+        setWeek('last');
+        setView('ranks');
+      }}
+    />
+  );
 
   function confirm() {
     if (!pending || !circle) return;
@@ -132,6 +148,16 @@ export default function CircleScreen() {
             />
           </Link>
         </View>
+      }
+      aside={
+        roomy ? (
+          <View style={styles.feed}>
+            <AppText variant="label" soft accessibilityRole="header">
+              FEED
+            </AppText>
+            {feed}
+          </View>
+        ) : undefined
       }>
       {count < MAX_MEMBERS ? (
         <Card tone="sun">
@@ -155,9 +181,14 @@ export default function CircleScreen() {
         </Card>
       ) : null}
 
-      <TabStrip value={view} onChange={setView} tone="sky" options={VIEWS} />
+      <TabStrip
+        value={shown}
+        onChange={setView}
+        tone="sky"
+        options={roomy ? VIEWS_BESIDE_FEED : VIEWS}
+      />
 
-      {view === 'board' ? (
+      {shown === 'board' ? (
         shared.isError ? (
           <Card>
             <View style={styles.problem}>
@@ -170,18 +201,11 @@ export default function CircleScreen() {
         ) : shared.data ? (
           <CircleBoard circle={circle} habits={shared.data} userId={userId} />
         ) : null
-      ) : view === 'feed' ? (
-        <CircleFeed
-          circle={circle}
-          userId={userId}
-          onOpenRecap={() => {
-            setWeek('last');
-            setView('ranks');
-          }}
-        />
-      ) : view === 'ranks' ? (
+      ) : shown === 'feed' ? (
+        feed
+      ) : shown === 'ranks' ? (
         <Leaderboard circle={circle} userId={userId} week={week} onWeekChange={setWeek} />
-      ) : view === 'challenges' ? (
+      ) : shown === 'challenges' ? (
         <ChallengeList circle={circle} habits={shared.data ?? []} userId={userId} />
       ) : (
         <Card>
@@ -278,6 +302,9 @@ export default function CircleScreen() {
 const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
+    gap: space.sm,
+  },
+  feed: {
     gap: space.sm,
   },
   invite: {

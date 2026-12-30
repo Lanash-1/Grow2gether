@@ -5,8 +5,11 @@
 // input, so calling it more often than needed is harmless.
 //
 // Android pushes go through Firebase Cloud Messaging and need the secret
-// FCM_SERVICE_ACCOUNT: the JSON key of a Firebase service account. Until it is
-// set, pushes are recorded as skipped and stay in the inbox only.
+// FCM_SERVICE_ACCOUNT: the JSON key of a Firebase service account. Browser
+// pushes use Web Push and need VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and
+// VAPID_SUBJECT (`node scripts/setup-web-push.mjs` makes and stores them). A
+// push for which no credentials are set is recorded as skipped and stays in
+// the inbox only.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -14,12 +17,25 @@ import {
   androidMessage,
   base64Url,
   pemToDer,
+  reachable,
   readFcmResponse,
   summarize,
   type ClaimedPush,
   type PushOutcome,
+  type PushToken,
   type SendResult,
+  type Supported,
 } from './fcm.ts';
+import {
+  browserKeys,
+  browserMessage,
+  encryptForBrowser,
+  isPushService,
+  readVapidKeys,
+  readWebPushResponse,
+  vapidAuthorization,
+  type VapidKeys,
+} from './webpush.ts';
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
@@ -115,6 +131,38 @@ async function sendToAndroid(
   }
 }
 
+async function sendToBrowser(
+  vapid: VapidKeys,
+  push: ClaimedPush,
+  device: PushToken,
+): Promise<SendResult> {
+  // A subscription that cannot be used will never work; drop it.
+  if (!isPushService(device.token)) {
+    return { ok: false, dead: true, note: 'webpush_unknown_service' };
+  }
+  const keys = browserKeys(device.web_keys);
+  if (!keys) return { ok: false, dead: true, note: 'webpush_bad_keys' };
+  try {
+    const response = await fetch(device.token, {
+      method: 'POST',
+      headers: {
+        Authorization: await vapidAuthorization(device.token, vapid),
+        'Content-Encoding': 'aes128gcm',
+        'Content-Type': 'application/octet-stream',
+        // How long the push service keeps trying a browser that is offline.
+        TTL: '3600',
+        Urgency: 'high',
+      },
+      body: await encryptForBrowser(browserMessage(push), keys),
+      // The address was checked above; do not let it lead anywhere else.
+      redirect: 'error',
+    });
+    return readWebPushResponse(response.status);
+  } catch {
+    return { ok: false, dead: false, note: 'push_service_unreachable' };
+  }
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -127,6 +175,14 @@ Deno.serve(async () => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const account = serviceAccount();
+  const vapid = readVapidKeys(
+    Deno.env.get('VAPID_SUBJECT'),
+    Deno.env.get('VAPID_PUBLIC_KEY'),
+    Deno.env.get('VAPID_PRIVATE_KEY'),
+  );
+  const configured: Supported[] = [];
+  if (account) configured.push('android');
+  if (vapid) configured.push('web');
   const tally = { sent: 0, failed: 0, skipped: 0 };
   // Leave well before the caller stops waiting; whatever is left is picked up
   // by the next run.
@@ -142,14 +198,18 @@ Deno.serve(async () => {
     const deadTokenIds: string[] = [];
     await Promise.all(
       pushes.map(async (push) => {
-        const devices = account ? push.tokens.filter((token) => token.platform === 'android') : [];
+        const devices = reachable(push, configured);
         const results = await Promise.all(
-          devices.map((device) => sendToAndroid(account!, push, device.token)),
+          devices.map((device) =>
+            device.platform === 'web'
+              ? sendToBrowser(vapid!, push, device)
+              : sendToAndroid(account!, push, device.token),
+          ),
         );
         results.forEach((result, index) => {
           if (!result.ok && result.dead) deadTokenIds.push(devices[index].id);
         });
-        const outcome = summarize(push, results, account !== null);
+        const outcome = summarize(push, results, configured);
         outcomes.push(outcome);
         tally[outcome.state] += 1;
       }),

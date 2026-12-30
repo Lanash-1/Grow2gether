@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import {
   formatInviteCode,
+  appInviteLink,
   inviteCodeFromScan,
+  looksLikeInviteCode,
   inviteLink,
   normalizeInviteCode,
 } from './invite.ts';
@@ -37,4 +39,19 @@ test('rejects scans that are not invites', () => {
 
 test('builds a link that carries the code', () => {
   assert.match(inviteLink('ABCD2345'), /\/join\/ABCD2345$/);
+});
+
+test('tells a code-shaped text from anything else', () => {
+  assert.equal(looksLikeInviteCode('ABCD2345'), true);
+  // Too short, too long, and letters and digits left out for looking alike.
+  assert.equal(looksLikeInviteCode('ABCD234'), false);
+  assert.equal(looksLikeInviteCode('ABCD23456'), false);
+  assert.equal(looksLikeInviteCode('ABCD2O45'), false);
+  assert.equal(looksLikeInviteCode('ABCD2I45'), false);
+  assert.equal(looksLikeInviteCode('ABCD2145'), false);
+  assert.equal(looksLikeInviteCode(''), false);
+});
+
+test('the app link opens the join page by the app’s own scheme', () => {
+  assert.equal(appInviteLink('ABCD2345'), 'grow2gether://join/ABCD2345');
 });
