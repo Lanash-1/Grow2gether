@@ -29,7 +29,7 @@ export default function EditHabitScreen() {
 
   if (!habit) {
     return (
-      <Screen title="Edit habit" back="/habits">
+      <Screen title="Edit habit" back={`/habits/${id}`}>
         {habits.isPending ? null : (
           <Card>
             <AppText variant="body" soft center>
@@ -44,7 +44,7 @@ export default function EditHabitScreen() {
   }
 
   return (
-    <Screen title="Edit habit" back="/habits">
+    <Screen title="Edit habit" back={`/habits/${id}`}>
       <HabitForm
         // Remount if another device changes the habit while this screen is open.
         key={habit.updated_at}
@@ -52,7 +52,7 @@ export default function EditHabitScreen() {
         submitLabel={save.isPending ? 'Saving...' : 'Save changes'}
         busy={save.isPending}
         error={save.isError ? messageOf(save.error, 'Could not save your changes. Try again.') : null}
-        onSubmit={(input) => save.mutate(input, { onSuccess: () => router.dismissTo('/habits') })}
+        onSubmit={(input) => save.mutate(input, { onSuccess: () => router.dismissTo(`/habits/${id}`) })}
       />
 
       <View style={{ gap: space.sm }}>

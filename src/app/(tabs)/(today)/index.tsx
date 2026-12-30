@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Character } from '@/characters/character';
-import type { CharacterKind, Mood } from '@/characters/types';
+import type { CharacterKind } from '@/characters/types';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -14,19 +14,18 @@ import { IconButton } from '@/components/ui/icon-button';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import { Screen } from '@/components/ui/screen';
 import { useUserId } from '@/features/auth/session';
-import { useCheckIn, useMyHabits, type MyHabit } from '@/features/habits/api';
+import { useCircles } from '@/features/circles/api';
+import { CircleStrip } from '@/features/circles/circle-strip';
+import { useCheckIn, useMyHabits, useSharedHabits, type MyHabit } from '@/features/habits/api';
 import { CheckInSheet } from '@/features/habits/check-in-sheet';
+import { summarizeDay, type DayEntry } from '@/features/habits/day';
 import { HabitRow } from '@/features/habits/habit-row';
-import { statusOn, type DayStatus } from '@/features/habits/schedule';
 import { useToday } from '@/features/habits/use-today';
 import { useMyProfile, useSyncTimezone, type Profile } from '@/features/profile/api';
 import { addDays, formatDay, localHourIn, type LocalDate } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
 import { palette, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-
-/** The hour from which open habits start to worry the character. */
-const EVENING_HOUR = 20;
 
 export default function TodayRoute() {
   const userId = useUserId();
@@ -37,42 +36,25 @@ export default function TodayRoute() {
   return <TodayScreen userId={userId} profile={profile} />;
 }
 
-type Entry = { habit: MyHabit; status: DayStatus };
-
 function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) {
   const theme = useTheme();
   const today = useToday(profile.timezone);
   const yesterday = addDays(today, -1);
   const habits = useMyHabits(userId, today);
   const checkIn = useCheckIn(today);
+  const circles = useCircles();
+  const shared = useSharedHabits(today);
 
   const [sheet, setSheet] = useState<{ habitId: string; date: LocalDate } | null>(null);
   const [catchingUp, setCatchingUp] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   const active = (habits.data ?? []).filter((habit) => !habit.archived_at);
-  const entries: Entry[] = active.map((habit) => ({
-    habit,
-    status: statusOn(habit, habit.checkins, today),
-  }));
-
-  const todo = entries.filter((entry) => entry.status.due);
-  const done = entries.filter((entry) => entry.status.done);
-  // Weekly habits already met this week: not asked for today, but an extra is welcome.
-  const extra = entries.filter(
-    (entry) => !entry.status.due && !entry.status.done && entry.status.week,
+  const { todo, done, extra, missed, expected, allDone, mood } = summarizeDay(
+    active,
+    today,
+    localHourIn(profile.timezone),
   );
-  const missed: Entry[] = active
-    .map((habit) => ({ habit, status: statusOn(habit, habit.checkins, yesterday) }))
-    .filter((entry) => entry.status.due);
-
-  const expected = entries.filter((entry) => entry.status.expected).length;
-  const allDone = expected > 0 && todo.length === 0;
-
-  let mood: Mood = 'idle';
-  if (allDone) mood = 'celebrating';
-  else if (todo.length > 0 && localHourIn(profile.timezone) >= EVENING_HOUR) mood = 'worried';
-  else if (missed.length > 0) mood = 'down';
 
   const headline =
     expected === 0
@@ -87,6 +69,8 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
         ? `${profile.character_name} is proud of you.`
         : mood === 'worried'
           ? `${profile.character_name} is getting nervous. Still time!`
+          : mood === 'fired_up'
+            ? `${profile.character_name} is fired up. Keep the streak going!`
           : todo.length === 1
             ? 'One more to go.'
             : `${todo.length} to go. You have got this.`;
@@ -115,12 +99,13 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
     }
   }
 
-  const rows = (list: Entry[], date: LocalDate) =>
-    list.map(({ habit, status }) => (
+  const rows = (list: DayEntry<MyHabit>[], date: LocalDate) =>
+    list.map(({ habit, status, streak }) => (
       <HabitRow
         key={habit.id}
         habit={habit}
         status={status}
+        streak={streak}
         checkin={habit.checkins.find((c) => c.local_date === date)}
         onCheck={() => quickCheck(habit, date)}
         onOpen={() => setSheet({ habitId: habit.id, date })}
@@ -256,11 +241,25 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
             </View>
           ) : null}
 
-          <Link href="/habits" asChild>
-            <Button label="Manage habits" tone="plain" center />
-          </Link>
         </>
       )}
+
+      {circles.data && circles.data.length > 0 && shared.data ? (
+        <View style={styles.section}>
+          <AppText variant="label" soft accessibilityRole="header">
+            YOUR CIRCLES TODAY
+          </AppText>
+          {circles.data.map((circle) => (
+            <CircleStrip key={circle.id} circle={circle} habits={shared.data} userId={userId} />
+          ))}
+        </View>
+      ) : null}
+
+      {active.length > 0 ? (
+        <Link href="/habits" asChild>
+          <Button label="Manage habits" tone="plain" center />
+        </Link>
+      ) : null}
 
       <CheckInSheet
         habit={sheetHabit}

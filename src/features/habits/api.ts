@@ -9,14 +9,22 @@ import type { AccentName } from '@/theme/tokens';
 export type Habit = Tables<'habits'>;
 export type Checkin = Tables<'checkins'>;
 
-/** One of the signed-in person's habits, with its shares and recent check-ins. */
-export type MyHabit = Habit & {
+export type HabitStats = Tables<'habit_stats'>;
+
+/** A habit with the circles it is shared with, its recent check-ins and its streak totals. */
+export type HabitWithProgress = Habit & {
   shares: { circle_id: string }[];
   checkins: Checkin[];
+  stats: HabitStats | null;
 };
+
+/** One of the signed-in person's habits. */
+export type MyHabit = HabitWithProgress;
 
 export const habitsKey = ['habits'] as const;
 const mineKey = [...habitsKey, 'mine'] as const;
+
+const PROGRESS = '*, shares:habit_shares (circle_id), checkins (*), stats:habit_stats (*)';
 
 /**
  * The signed-in person's habits, archived ones included, each with its recent
@@ -31,10 +39,67 @@ export function useMyHabits(userId: string | undefined, today: LocalDate) {
     queryFn: async (): Promise<MyHabit[]> => {
       const { data, error } = await getSupabase()
         .from('habits')
-        .select('*, shares:habit_shares (circle_id), checkins (*)')
+        .select(PROGRESS)
         .eq('owner_id', userId!)
         .gte('checkins.local_date', since)
         .order('created_at');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/**
+ * Every active habit shared with a circle the signed-in person is in, their
+ * own included, with check-ins recent enough to judge today and yesterday in
+ * any member's timezone. `shares` lists only circles the person is in.
+ */
+export function useSharedHabits(today: LocalDate) {
+  // Another member's today can be a day behind, and their week began up to six days before that.
+  const since = addDays(today, -9);
+  return useQuery({
+    queryKey: [...habitsKey, 'shared', since],
+    queryFn: async (): Promise<HabitWithProgress[]> => {
+      const { data, error } = await getSupabase()
+        .from('habits')
+        .select('*, shares:habit_shares!inner (circle_id), checkins (*), stats:habit_stats (*)')
+        .is('archived_at', null)
+        .gte('checkins.local_date', since)
+        .order('created_at');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** What a habit's page shows of its owner. */
+export type HabitOwner = Pick<
+  Tables<'profiles'>,
+  'id' | 'display_name' | 'character_kind' | 'character_name' | 'character_color' | 'timezone'
+>;
+
+export type HabitDetail = HabitWithProgress & { owner: HabitOwner };
+
+/**
+ * One habit with its owner and its check-ins from `since` on, newest first.
+ * Resolves to null if the habit does not exist or is not shared with the person.
+ */
+export function useHabitDetail(habitId: string | undefined, since: LocalDate) {
+  return useQuery({
+    queryKey: [...habitsKey, 'detail', habitId, since],
+    enabled: !!habitId,
+    queryFn: async (): Promise<HabitDetail | null> => {
+      const { data, error } = await getSupabase()
+        .from('habits')
+        .select(
+          `${PROGRESS}, owner:profiles!habits_owner_id_fkey (
+            id, display_name, character_kind, character_name, character_color, timezone
+          )`,
+        )
+        .eq('id', habitId!)
+        .gte('checkins.local_date', since)
+        .order('local_date', { referencedTable: 'checkins', ascending: false })
+        .maybeSingle();
       if (error) throw error;
       return data;
     },

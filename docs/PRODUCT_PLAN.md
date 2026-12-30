@@ -106,6 +106,7 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 - Daily and weekday habits: consecutive scheduled days completed. Unscheduled days never break a streak.
 - N-per-week habits: consecutive weeks in which the target was met.
 - Milestones at 7, 30, 100 and 365 create a feed event and award XP.
+- A streak stays alive while no scheduled day has gone by unfinished, so today (or, for N-per-week habits, the current week) can still be completed.
 
 ### 3.9 Leaderboard
 - Weekly, per circle, Monday to Sunday.
@@ -264,7 +265,7 @@ Expo Push → FCM (Android)        Web Push (browsers)
 | `circle_members` | Membership and mute flag. The owner is recorded on the circle |
 | `habits` | Definition, schedule, reminder times, optional `challenge_id` |
 | `habit_shares` | Which circles see a habit |
-| `habit_stats` | Current streak, best streak, last completed date |
+| `habit_stats` | Latest streak and the day it reached, best streak, total completions. Rebuilt from check-ins by triggers; whether the streak is still alive is worked out from today's date when it is read |
 | `checkins` | One row per habit per local date: value, note, photo path |
 | `goals`, `goal_milestones`, `goal_updates`, `goal_shares` | Long-term goals and their progress |
 | `challenges` | Shared habit template belonging to a circle |

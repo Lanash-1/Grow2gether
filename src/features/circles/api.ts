@@ -10,7 +10,7 @@ export type Circle = Tables<'circles'>;
 /** What circle mates see of each other. */
 export type MemberProfile = Pick<
   Tables<'profiles'>,
-  'id' | 'display_name' | 'character_kind' | 'character_name' | 'character_color' | 'xp'
+  'id' | 'display_name' | 'character_kind' | 'character_name' | 'character_color' | 'xp' | 'timezone'
 >;
 
 export type CircleMember = {
@@ -33,7 +33,7 @@ export function useCircles() {
         .select(
           `*, members:circle_members (
             user_id, joined_at,
-            profile:profiles (id, display_name, character_kind, character_name, character_color, xp)
+            profile:profiles (id, display_name, character_kind, character_name, character_color, xp, timezone)
           )`,
         )
         .order('created_at');

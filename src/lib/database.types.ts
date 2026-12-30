@@ -213,6 +213,45 @@ export type Database = {
           },
         ]
       }
+      habit_stats: {
+        Row: {
+          best_streak: number
+          current_streak: number
+          habit_id: string
+          last_completed_date: string | null
+          streak_end: string | null
+          total_completions: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_streak?: number
+          current_streak?: number
+          habit_id: string
+          last_completed_date?: string | null
+          streak_end?: string | null
+          total_completions?: number
+          updated_at?: string
+        }
+        Update: {
+          best_streak?: number
+          current_streak?: number
+          habit_id?: string
+          last_completed_date?: string | null
+          streak_end?: string | null
+          total_completions?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_stats_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: true
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       habits: {
         Row: {
           archived_at: string | null

@@ -13,6 +13,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { Pill } from '@/components/ui/pill';
 import { Screen } from '@/components/ui/screen';
+import { Segmented } from '@/components/ui/segmented';
 import { useUserId } from '@/features/auth/session';
 import {
   useCircle,
@@ -21,7 +22,11 @@ import {
   type CircleMember,
 } from '@/features/circles/api';
 import { CircleBadge } from '@/features/circles/circle-badge';
+import { CircleBoard } from '@/features/circles/circle-board';
 import { CircleUnavailable } from '@/features/circles/circle-unavailable';
+import { useSharedHabits } from '@/features/habits/api';
+import { useToday } from '@/features/habits/use-today';
+import { deviceTimezone } from '@/features/profile/api';
 import { levelForXp } from '@/features/profile/levels';
 import { messageOf } from '@/lib/errors';
 import { space, type AccentName } from '@/theme/tokens';
@@ -39,6 +44,8 @@ export default function CircleScreen() {
 
   const removeMember = useRemoveMember();
   const transferOwnership = useTransferOwnership();
+  const shared = useSharedHabits(useToday(deviceTimezone()));
+  const [view, setView] = useState<'board' | 'members'>('board');
   const [menuFor, setMenuFor] = useState<CircleMember | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -101,10 +108,30 @@ export default function CircleScreen() {
         </Card>
       ) : null}
 
-      <View style={styles.section}>
-        <AppText variant="heading" accessibilityRole="header">
-          Members
-        </AppText>
+      <Segmented
+        value={view}
+        onChange={setView}
+        tone="sky"
+        options={[
+          { value: 'board', label: 'Today' },
+          { value: 'members', label: 'Members' },
+        ]}
+      />
+
+      {view === 'board' ? (
+        shared.isError ? (
+          <Card>
+            <View style={styles.problem}>
+              <AppText variant="body" soft center>
+                {messageOf(shared.error, 'Could not load what the circle is sharing.')}
+              </AppText>
+              <Button label="Try again" tone="plain" center onPress={() => shared.refetch()} />
+            </View>
+          </Card>
+        ) : shared.data ? (
+          <CircleBoard circle={circle} habits={shared.data} userId={userId} />
+        ) : null
+      ) : (
         <Card>
           <View style={styles.members}>
             {circle.members.map((member) => {
@@ -143,7 +170,7 @@ export default function CircleScreen() {
             })}
           </View>
         </Card>
-      </View>
+      )}
 
       <ActionSheet
         visible={!!menuFor}
@@ -189,7 +216,7 @@ const styles = StyleSheet.create({
     minWidth: 180,
     gap: space.xs,
   },
-  section: {
+  problem: {
     gap: space.md,
   },
   members: {

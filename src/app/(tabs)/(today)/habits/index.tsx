@@ -66,10 +66,10 @@ export default function HabitsScreen() {
         <>
           <View style={styles.list}>
             {active.map((habit) => (
-              <Link key={habit.id} href={`/habits/${habit.id}/edit`} asChild>
+              <Link key={habit.id} href={`/habits/${habit.id}`} asChild>
                 <Pressable
                   accessibilityRole="link"
-                  accessibilityLabel={`${habit.title}, ${summary(habit)}. Edit`}
+                  accessibilityLabel={`${habit.title}, ${summary(habit)}`}
                   style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
                   <Card>
                     <View style={styles.row}>

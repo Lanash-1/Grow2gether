@@ -16,12 +16,16 @@ import { useTheme } from '@/theme/use-theme';
 
 import type { Checkin, Habit } from './api';
 import { describeSchedule, formatAmount, type DayStatus } from './schedule';
+import { StreakBadge } from './streak-badge';
+import { streakUnit } from './streaks';
 
 export type HabitRowProps = {
   habit: Habit;
   status: DayStatus;
   /** The check-in for the day being shown, if there is one. */
   checkin?: Checkin;
+  /** The habit's live streak; shown from two up. */
+  streak?: number;
   /** Tapping the round button: complete a check habit, or add one to a count habit. */
   onCheck: () => void;
   /** Tapping the rest of the row: open the check-in sheet. */
@@ -29,7 +33,7 @@ export type HabitRowProps = {
 };
 
 /** One habit on the Today screen, with its one-tap check-in button. */
-export function HabitRow({ habit, status, checkin, onCheck, onOpen }: HabitRowProps) {
+export function HabitRow({ habit, status, checkin, streak = 0, onCheck, onOpen }: HabitRowProps) {
   const theme = useTheme();
   const accent = accents[habit.color as AccentName] ?? accents.leaf;
   const pop = useSharedValue(1);
@@ -71,9 +75,12 @@ export function HabitRow({ habit, status, checkin, onCheck, onOpen }: HabitRowPr
             </Text>
           </View>
           <View style={styles.text}>
-            <AppText variant="bodyBold" numberOfLines={2}>
-              {habit.title}
-            </AppText>
+            <View style={styles.title}>
+              <AppText variant="bodyBold" numberOfLines={2} style={styles.shrink}>
+                {habit.title}
+              </AppText>
+              <StreakBadge count={streak} unit={streakUnit(habit, streak)} />
+            </View>
             <View style={styles.detail}>
               <AppText variant="small" soft numberOfLines={1} style={styles.shrink}>
                 {detail}
@@ -140,6 +147,11 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     gap: 2,
+  },
+  title: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
   },
   detail: {
     flexDirection: 'row',
