@@ -30,6 +30,25 @@ The first launch on Android 16 or later asks for the nearby-devices permission. 
 
 In development, the character gallery is at `/dev/characters`.
 
+## Sign-in
+
+People sign in with Google. The app gets an ID token from Google and exchanges it for a Supabase session, so no client secret ships in the app.
+
+- **Web:** Google's own button, using the Web OAuth client. Its authorized JavaScript origins must include the address the app is served from.
+- **Android:** the native account picker. Google matches the app by package name and signing-key SHA-1, so each signing key (debug, release, Play app signing) needs its own Android OAuth client in the same Google Cloud project.
+- **Supabase:** the Google provider lists the Web client ID first, then the Android client IDs.
+
+Development builds also show **Continue as test user**, which signs in anonymously so several test people can exist without real accounts. It needs anonymous sign-ins enabled in the Supabase project; turn that off before release.
+
+## Database
+
+Schema changes are SQL files in `supabase/migrations`. With the Supabase CLI linked to the project:
+
+```sh
+supabase db push                                                    # apply new migrations
+supabase gen types typescript --linked > src/lib/database.types.ts  # refresh the TypeScript types
+```
+
 ## Checks
 
 ```sh
@@ -43,6 +62,7 @@ npm run lint
 src/app/          routes (Expo Router)
 src/characters/   animated characters and moods
 src/components/   shared UI
+src/features/     auth, profile and other feature logic
 src/theme/        design tokens
 src/lib/          Supabase client, query setup
 supabase/         migrations, edge functions, database tests

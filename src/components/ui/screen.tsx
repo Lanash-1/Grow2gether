@@ -24,11 +24,12 @@ export function Screen({ title, subtitle, action, children }: ScreenProps) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: theme.bg }}
+      // The inset sits outside the scrolling content so text never slides under the status bar.
+      style={{ flex: 1, backgroundColor: theme.bg, marginTop: insets.top }}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top + (wide ? space.xxl : space.lg),
+          paddingTop: wide ? space.xxl : space.lg,
           paddingBottom: space.xxl,
           paddingHorizontal: wide ? space.xxl : space.lg,
         },
