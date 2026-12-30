@@ -72,6 +72,9 @@ export default function MeScreen() {
       </Card>
 
       <View style={styles.actions}>
+        <Link href="/habits" asChild>
+          <Button label="My habits" tone="leaf" />
+        </Link>
         {__DEV__ ? (
           <Link href="/dev/characters" asChild>
             <Button label="Character gallery" tone="sky" />

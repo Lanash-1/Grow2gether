@@ -67,7 +67,8 @@ Grow2gether is a habit and goal tracker for pairs and small friend groups. Every
 5. Add a first habit and choose which circles see it.
 
 ### 3.2 Today
-- My habits due today, each with a one-tap check-in.
+- My habits due today, each with a one-tap check-in. Tapping the rest of the row opens the check-in sheet for an amount, a note and a photo.
+- Yesterday's unchecked habits, tucked behind a "Catch up" row.
 - My character, showing a mood driven by my day.
 - A progress ring for today.
 - For each circle: every member's character with their shared habits marked done or pending. Tapping a pending habit sends a nudge.
@@ -202,11 +203,11 @@ Mobile uses five bottom tabs. Web uses the same routes with a left sidebar and t
 
 | Tab | Screens |
 |---|---|
-| Today | Today board, check-in sheet |
+| Today | Today board, check-in sheet, habit list, habit detail, habit create and edit |
 | Circles | Circle list; circle detail with Board, Feed, Chat, Leaderboard, Challenges, Members; invite sheet; QR scanner; challenge detail |
 | Goals | Goal list, goal detail, create and edit, progress update sheet |
 | Inbox | Notification list |
-| Me | Profile, character picker, stats, habit list, habit detail, habit create and edit, settings |
+| Me | Profile, character picker, stats, settings, a link to the habit list |
 
 Other: onboarding flow, join-by-link landing page, friend profile (showing only what is shared with circles we have in common), privacy policy, account deletion page.
 
@@ -285,7 +286,7 @@ Expo Push → FCM (Android)        Web Push (browsers)
 - A privacy policy page is published with the web app.
 
 ### Time
-- Each person's timezone is read from their device and stored on their profile.
+- Each person's timezone is read from their device and stored on their profile. The app updates it when the device's timezone changes.
 - A check-in is recorded against the person's local date. Days end at local midnight.
 - Weeks run Monday to Sunday.
 
@@ -407,6 +408,10 @@ These were filled in to complete the plan and are easy to change now:
 - Circle size capped at 12.
 - A person can be in at most 20 circles.
 - Backfill limited to yesterday.
+- A check-in can be undone only on the day it was made.
+- At most 50 active habits per person, and at most 5 reminder times per habit.
+- Weekday habits take check-ins only on their days. Weekly habits take them any day.
+- Check-in photos are shrunk to 1280 pixels on the long side before upload.
 - Streak endings are posted to the feed.
 - Chat is text only.
 - All reminders are sent by the server rather than scheduled on the device.

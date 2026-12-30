@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import type { CharacterKind } from '@/characters/types';
 import type { Tables } from '@/lib/database.types';
@@ -61,6 +62,27 @@ export function useCreateProfile() {
       queryClient.setQueryData(profileKey(profile.id), profile);
     },
   });
+}
+
+/**
+ * Keeps the stored timezone in step with the device. The server decides what
+ * "today" is from the profile, so a person who travels needs it updated.
+ */
+export function useSyncTimezone(profile: Profile | null | undefined) {
+  const id = profile?.id;
+  const stored = profile?.timezone;
+
+  useEffect(() => {
+    const current = deviceTimezone();
+    if (!id || !stored || stored === current) return;
+    getSupabase()
+      .from('profiles')
+      .update({ timezone: current })
+      .eq('id', id)
+      .then(({ error }) => {
+        if (!error) queryClient.invalidateQueries({ queryKey: profileKey(id) });
+      });
+  }, [id, stored]);
 }
 
 /** IANA timezone of this device, such as 'Asia/Kolkata'. */

@@ -39,6 +39,64 @@ export type Database = {
   }
   public: {
     Tables: {
+      checkins: {
+        Row: {
+          backfilled: boolean
+          completed: boolean
+          created_at: string
+          habit_id: string
+          id: string
+          local_date: string
+          note: string | null
+          photo_path: string | null
+          updated_at: string
+          user_id: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          backfilled?: boolean
+          completed?: boolean
+          created_at?: string
+          habit_id: string
+          id?: string
+          local_date: string
+          note?: string | null
+          photo_path?: string | null
+          updated_at?: string
+          user_id: string
+          value?: number
+        }
+        Update: {
+          backfilled?: boolean
+          completed?: boolean
+          created_at?: string
+          habit_id?: string
+          id?: string
+          local_date?: string
+          note?: string | null
+          photo_path?: string | null
+          updated_at?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkins_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       circle_members: {
         Row: {
           circle_id: string
@@ -121,6 +179,106 @@ export type Database = {
           },
         ]
       }
+      habit_shares: {
+        Row: {
+          circle_id: string
+          created_at: string
+          habit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          circle_id: string
+          created_at?: string
+          habit_id: string
+        }
+        Update: {
+          circle_id?: string
+          created_at?: string
+          habit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_shares_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "habit_shares_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      habits: {
+        Row: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          reminder_times: string[]
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          kind?: string
+          owner_id: string
+          reminder_times?: string[]
+          schedule_type?: string
+          start_date: string
+          target?: number | null
+          times_per_week?: number | null
+          title: string
+          unit?: string | null
+          updated_at?: string
+          weekdays?: number[] | null
+        }
+        Update: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          kind?: string
+          owner_id?: string
+          reminder_times?: string[]
+          schedule_type?: string
+          start_date?: string
+          target?: number | null
+          times_per_week?: number | null
+          title?: string
+          unit?: string | null
+          updated_at?: string
+          weekdays?: number[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habits_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           character_color: string
@@ -163,6 +321,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_in: {
+        Args: {
+          p_date: string
+          p_habit_id: string
+          p_note?: string
+          p_photo_path?: string
+          p_value?: number
+        }
+        Returns: {
+          backfilled: boolean
+          completed: boolean
+          created_at: string
+          habit_id: string
+          id: string
+          local_date: string
+          note: string | null
+          photo_path: string | null
+          updated_at: string
+          user_id: string
+          value: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "checkins"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_circle: {
         Args: { p_color?: string; p_emoji?: string; p_name: string }
         Returns: {
@@ -179,6 +365,45 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "circles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_habit: {
+        Args: {
+          p_circle_ids: string[]
+          p_color: string
+          p_emoji: string
+          p_kind: string
+          p_reminder_times: string[]
+          p_schedule_type: string
+          p_target: number
+          p_times_per_week: number
+          p_title: string
+          p_unit: string
+          p_weekdays: number[]
+        }
+        Returns: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          reminder_times: string[]
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "habits"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -221,8 +446,39 @@ export type Database = {
         Returns: undefined
       }
       reset_invite_code: { Args: { p_circle_id: string }; Returns: string }
+      set_habit_archived: {
+        Args: { p_archived: boolean; p_habit_id: string }
+        Returns: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          reminder_times: string[]
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "habits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       transfer_circle_ownership: {
         Args: { p_circle_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      undo_check_in: {
+        Args: { p_date: string; p_habit_id: string }
         Returns: undefined
       }
       update_circle: {
@@ -246,6 +502,46 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "circles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_habit: {
+        Args: {
+          p_circle_ids: string[]
+          p_color: string
+          p_emoji: string
+          p_habit_id: string
+          p_kind: string
+          p_reminder_times: string[]
+          p_schedule_type: string
+          p_target: number
+          p_times_per_week: number
+          p_title: string
+          p_unit: string
+          p_weekdays: number[]
+        }
+        Returns: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          emoji: string
+          id: string
+          kind: string
+          owner_id: string
+          reminder_times: string[]
+          schedule_type: string
+          start_date: string
+          target: number | null
+          times_per_week: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+          weekdays: number[] | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "habits"
           isOneToOne: true
           isSetofReturn: false
         }

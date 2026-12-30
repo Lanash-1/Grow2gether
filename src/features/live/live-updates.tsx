@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { useUserId } from '@/features/auth/session';
 import { circlesKey, useCircles } from '@/features/circles/api';
+import { habitsKey } from '@/features/habits/api';
 import { queryClient } from '@/lib/query';
 import { getSupabase } from '@/lib/supabase';
 
@@ -16,6 +17,9 @@ function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[]
     case 'circle':
     case 'circles':
       return [circlesKey];
+    case 'habits':
+    case 'checkins':
+      return [habitsKey];
     default:
       return [];
   }

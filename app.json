@@ -40,6 +40,14 @@
           "cameraPermission": "Allow Grow2gether to use the camera to scan circle invite QR codes.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Grow2gether to choose a photo for your check-in.",
+          "cameraPermission": "Allow Grow2gether to use the camera for check-in photos and to scan circle invite QR codes.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
