@@ -101,20 +101,17 @@ export type Database = {
         Row: {
           circle_id: string
           joined_at: string
-          muted: boolean
           user_id: string
         }
         ComputedFields: never
         Insert: {
           circle_id: string
           joined_at?: string
-          muted?: boolean
           user_id: string
         }
         Update: {
           circle_id?: string
           joined_at?: string
-          muted?: boolean
           user_id?: string
         }
         Relationships: [
@@ -131,6 +128,33 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      circle_mutes: {
+        Row: {
+          circle_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          circle_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          circle_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "circle_mutes_circle_id_user_id_fkey"
+            columns: ["circle_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "circle_members"
+            referencedColumns: ["circle_id", "user_id"]
           },
         ]
       }
@@ -424,6 +448,170 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          body: string
+          circle_id: string | null
+          created_at: string
+          event_id: string | null
+          habit_id: string | null
+          id: string
+          nudge_id: string | null
+          push_note: string | null
+          push_state: string
+          pushed_at: string | null
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          body: string
+          circle_id?: string | null
+          created_at?: string
+          event_id?: string | null
+          habit_id?: string | null
+          id?: string
+          nudge_id?: string | null
+          push_note?: string | null
+          push_state: string
+          pushed_at?: string | null
+          read_at?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          body?: string
+          circle_id?: string | null
+          created_at?: string
+          event_id?: string | null
+          habit_id?: string | null
+          id?: string
+          nudge_id?: string | null
+          push_note?: string | null
+          push_state?: string
+          pushed_at?: string | null
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "feed_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_nudge_id_fkey"
+            columns: ["nudge_id"]
+            isOneToOne: false
+            referencedRelation: "nudges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nudges: {
+        Row: {
+          circle_id: string
+          created_at: string
+          habit_id: string
+          id: string
+          local_date: string
+          message: string
+          recipient_id: string
+          replied_at: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          circle_id: string
+          created_at?: string
+          habit_id: string
+          id?: string
+          local_date: string
+          message: string
+          recipient_id: string
+          replied_at?: string | null
+          sender_id: string
+        }
+        Update: {
+          circle_id?: string
+          created_at?: string
+          habit_id?: string
+          id?: string
+          local_date?: string
+          message?: string
+          recipient_id?: string
+          replied_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nudges_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nudges_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nudges_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nudges_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           character_color: string
@@ -461,6 +649,45 @@ export type Database = {
         }
         Relationships: []
       }
+      push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          last_seen_at: string
+          platform: string
+          token: string
+          user_id: string
+          web_keys: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          platform: string
+          token: string
+          user_id: string
+          web_keys?: Json | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          platform?: string
+          token?: string
+          user_id?: string
+          web_keys?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reactions: {
         Row: {
           created_at: string
@@ -493,6 +720,45 @@ export type Database = {
             foreignKeyName: "reactions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_settings: {
+        Row: {
+          end_of_day_time: string
+          muted_types: string[]
+          quiet_end: string
+          quiet_hours: boolean
+          quiet_start: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          end_of_day_time?: string
+          muted_types?: string[]
+          quiet_end?: string
+          quiet_hours?: boolean
+          quiet_start?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          end_of_day_time?: string
+          muted_types?: string[]
+          quiet_end?: string
+          quiet_hours?: boolean
+          quiet_start?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -546,6 +812,20 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      claim_pushes: {
+        Args: { p_limit?: number }
+        Returns: {
+          body: string
+          circle_id: string
+          event_id: string
+          habit_id: string
+          notification_id: string
+          nudge_id: string
+          title: string
+          tokens: Json
+          type: string
+        }[]
       }
       create_circle: {
         Args: { p_color?: string; p_emoji?: string; p_name: string }
@@ -608,6 +888,10 @@ export type Database = {
       }
       delete_circle: { Args: { p_circle_id: string }; Returns: undefined }
       delete_comment: { Args: { p_comment_id: string }; Returns: undefined }
+      finish_pushes: {
+        Args: { p_dead_token_ids?: string[]; p_results: Json }
+        Returns: undefined
+      }
       join_circle: {
         Args: { p_code: string }
         Returns: {
@@ -629,6 +913,10 @@ export type Database = {
         }
       }
       leave_circle: { Args: { p_circle_id: string }; Returns: undefined }
+      mark_notifications_read: {
+        Args: { p_ids?: string[] }
+        Returns: undefined
+      }
       preview_circle: {
         Args: { p_code: string }
         Returns: {
@@ -640,11 +928,59 @@ export type Database = {
           name: string
         }[]
       }
+      register_push_token: {
+        Args: { p_platform: string; p_token: string; p_web_keys?: Json }
+        Returns: undefined
+      }
       remove_circle_member: {
         Args: { p_circle_id: string; p_user_id: string }
         Returns: undefined
       }
+      reply_to_nudge: {
+        Args: { p_nudge_id: string }
+        Returns: {
+          circle_id: string
+          created_at: string
+          habit_id: string
+          id: string
+          local_date: string
+          message: string
+          recipient_id: string
+          replied_at: string | null
+          sender_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nudges"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       reset_invite_code: { Args: { p_circle_id: string }; Returns: string }
+      send_nudge: {
+        Args: { p_circle_id: string; p_habit_id: string; p_message?: string }
+        Returns: {
+          circle_id: string
+          created_at: string
+          habit_id: string
+          id: string
+          local_date: string
+          message: string
+          recipient_id: string
+          replied_at: string | null
+          sender_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nudges"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_circle_muted: {
+        Args: { p_circle_id: string; p_muted: boolean }
+        Returns: undefined
+      }
       set_habit_archived: {
         Args: { p_archived: boolean; p_habit_id: string }
         Returns: {
@@ -684,6 +1020,7 @@ export type Database = {
         Args: { p_date: string; p_habit_id: string }
         Returns: undefined
       }
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined }
       update_circle: {
         Args: {
           p_circle_id: string
@@ -745,6 +1082,30 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "habits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_settings: {
+        Args: {
+          p_end_of_day_time?: string
+          p_muted_types?: string[]
+          p_quiet_end?: string
+          p_quiet_hours?: boolean
+          p_quiet_start?: string
+        }
+        Returns: {
+          end_of_day_time: string
+          muted_types: string[]
+          quiet_end: string
+          quiet_hours: boolean
+          quiet_start: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "user_settings"
           isOneToOne: true
           isSetofReturn: false
         }

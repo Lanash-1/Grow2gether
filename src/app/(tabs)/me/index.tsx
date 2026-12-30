@@ -75,6 +75,9 @@ export default function MeScreen() {
         <Link href="/habits" asChild>
           <Button label="My habits" tone="leaf" />
         </Link>
+        <Link href="/me/notifications" asChild>
+          <Button label="Notifications" tone="coral" />
+        </Link>
         {__DEV__ ? (
           <Link href="/dev/characters" asChild>
             <Button label="Character gallery" tone="sky" />

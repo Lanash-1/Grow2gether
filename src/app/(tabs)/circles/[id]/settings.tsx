@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Screen } from '@/components/ui/screen';
+import { ToggleRow } from '@/components/ui/toggle-row';
 import { useUserId } from '@/features/auth/session';
 import {
   useCircle,
@@ -17,6 +18,7 @@ import {
 } from '@/features/circles/api';
 import { CircleForm } from '@/features/circles/circle-form';
 import { CircleUnavailable } from '@/features/circles/circle-unavailable';
+import { useCircleMutes, useSetCircleMuted } from '@/features/notifications/api';
 import { messageOf } from '@/lib/errors';
 import { space, type AccentName } from '@/theme/tokens';
 
@@ -32,6 +34,8 @@ export default function CircleSettingsScreen() {
   const resetCode = useResetInviteCode();
   const leaveCircle = useLeaveCircle();
   const deleteCircle = useDeleteCircle();
+  const { data: mutes } = useCircleMutes();
+  const setMuted = useSetCircleMuted();
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [saved, setSaved] = useState(false);
   // Once the person has left or deleted the circle, show nothing while navigating away.
@@ -110,6 +114,23 @@ export default function CircleSettingsScreen() {
           </Section>
         </>
       ) : null}
+
+      <Card>
+        <View style={styles.section}>
+          <ToggleRow
+            label="Mute this circle"
+            description="No pushes from this circle. What happens here still reaches your inbox."
+            value={!!mutes?.includes(circle.id)}
+            disabled={!mutes}
+            onChange={(muted) => setMuted.mutate({ circleId: circle.id, muted })}
+          />
+          {setMuted.isError ? (
+            <AppText variant="small" soft accessibilityRole="alert">
+              {messageOf(setMuted.error, 'Could not save that. Try again.')}
+            </AppText>
+          ) : null}
+        </View>
+      </Card>
 
       {isOwner && !alone ? (
         <Section

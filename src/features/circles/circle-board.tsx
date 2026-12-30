@@ -1,5 +1,6 @@
 import { Link } from 'expo-router';
-import { Check, Minus } from 'lucide-react-native';
+import { BellRing, Check, Minus } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Character } from '@/characters/character';
@@ -14,7 +15,11 @@ import type { DayEntry } from '@/features/habits/day';
 import { formatAmount } from '@/features/habits/schedule';
 import { StreakBadge } from '@/features/habits/streak-badge';
 import { streakUnit } from '@/features/habits/streaks';
-import { border, palette, space, type AccentName } from '@/theme/tokens';
+import { nudgeMark, useSentNudges } from '@/features/nudges/api';
+import { NudgeSheet, type NudgeTarget } from '@/features/nudges/nudge-sheet';
+import { deviceTimezone } from '@/features/profile/api';
+import { localDateIn } from '@/lib/dates';
+import { border, palette, radius, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 import type { CircleWithMembers } from './api';
@@ -29,21 +34,38 @@ export type CircleBoardProps = {
 
 /** Everyone in a circle with the habits they share there, marked done or still open today. */
 export function CircleBoard({ circle, habits, userId }: CircleBoardProps) {
+  const entries = memberDays(circle, habits, userId);
+  const myToday = entries.find((entry) => entry.member.user_id === userId)?.today;
+  const { data: sentNudges } = useSentNudges(userId, myToday ?? localDateIn(deviceTimezone()));
+  const [nudging, setNudging] = useState<NudgeTarget | null>(null);
+
   return (
     <View style={styles.board}>
-      {memberDays(circle, habits, userId).map((entry) => (
+      {entries.map((entry) => (
         <MemberCard
           key={entry.member.user_id}
           entry={entry}
           circleId={circle.id}
           isMe={entry.member.user_id === userId}
+          sentNudges={sentNudges}
+          onNudge={setNudging}
         />
       ))}
+      <NudgeSheet target={nudging} onClose={() => setNudging(null)} />
     </View>
   );
 }
 
-function MemberCard({ entry, circleId, isMe }: { entry: MemberDay; circleId: string; isMe: boolean }) {
+type MemberCardProps = {
+  entry: MemberDay;
+  circleId: string;
+  isMe: boolean;
+  /** Marks of the nudges the signed-in person already sent; undefined while loading. */
+  sentNudges: ReadonlySet<string> | undefined;
+  onNudge: (target: NudgeTarget) => void;
+};
+
+function MemberCard({ entry, circleId, isMe, sentNudges, onNudge }: MemberCardProps) {
   const theme = useTheme();
   const { member, day } = entry;
   const { profile } = member;
@@ -87,7 +109,25 @@ function MemberCard({ entry, circleId, isMe }: { entry: MemberDay; circleId: str
         {day.entries.length > 0 ? (
           <View style={[styles.habits, { borderTopColor: theme.surfaceAlt }]}>
             {day.entries.map((item) => (
-              <HabitLine key={item.habit.id} item={item} circleId={circleId} />
+              <HabitLine
+                key={item.habit.id}
+                item={item}
+                circleId={circleId}
+                // Someone else's habit that is still open today can be nudged, once.
+                nudge={
+                  isMe || !item.status.due || !sentNudges
+                    ? undefined
+                    : {
+                        sent: sentNudges.has(nudgeMark(item.habit.id, entry.today)),
+                        onPress: () =>
+                          onNudge({
+                            habit: item.habit,
+                            name: profile.display_name,
+                            circleId,
+                          }),
+                      }
+                }
+              />
             ))}
           </View>
         ) : isMe ? (
@@ -105,7 +145,13 @@ function MemberCard({ entry, circleId, isMe }: { entry: MemberDay; circleId: str
   );
 }
 
-function HabitLine({ item, circleId }: { item: DayEntry<HabitWithProgress>; circleId: string }) {
+type HabitLineProps = {
+  item: DayEntry<HabitWithProgress>;
+  circleId: string;
+  nudge?: { sent: boolean; onPress: () => void };
+};
+
+function HabitLine({ item, circleId, nudge }: HabitLineProps) {
   const theme = useTheme();
   const { habit, status, streak } = item;
 
@@ -138,23 +184,55 @@ function HabitLine({ item, circleId }: { item: DayEntry<HabitWithProgress>; circ
   }
 
   return (
-    <Link href={`/circles/${circleId}/habits/${habit.id}`} asChild>
-      {/* The layout sits on an inner view: a link replaces its child's own style. */}
-      <Pressable accessibilityRole="link" accessibilityLabel={`${habit.title}, ${state}`}>
-        {({ pressed }) => (
-          <View style={[styles.line, { opacity: pressed ? 0.6 : 1 }]}>
-            <Text style={styles.emoji} allowFontScaling={false}>
-              {habit.emoji}
-            </Text>
-            <AppText variant="body" numberOfLines={1} style={styles.lineTitle}>
-              {habit.title}
-            </AppText>
-            <StreakBadge count={streak} unit={streakUnit(habit, streak)} />
-            <View style={styles.markSlot}>{mark}</View>
-          </View>
-        )}
-      </Pressable>
-    </Link>
+    <View style={styles.lineRow}>
+      <View style={styles.lineLink}>
+        <Link href={`/circles/${circleId}/habits/${habit.id}`} asChild>
+          {/* The layout sits on an inner view: a link replaces its child's own style. */}
+          <Pressable accessibilityRole="link" accessibilityLabel={`${habit.title}, ${state}`}>
+            {({ pressed }) => (
+              <View style={[styles.line, { opacity: pressed ? 0.6 : 1 }]}>
+                <Text style={styles.emoji} allowFontScaling={false}>
+                  {habit.emoji}
+                </Text>
+                <AppText variant="body" numberOfLines={1} style={styles.lineTitle}>
+                  {habit.title}
+                </AppText>
+                <StreakBadge count={streak} unit={streakUnit(habit, streak)} />
+                <View style={styles.markSlot}>{mark}</View>
+              </View>
+            )}
+          </Pressable>
+        </Link>
+      </View>
+      {nudge ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            nudge.sent ? `You nudged them about ${habit.title} today` : `Nudge about ${habit.title}`
+          }
+          accessibilityState={{ disabled: nudge.sent }}
+          disabled={nudge.sent}
+          onPress={nudge.onPress}
+          hitSlop={6}
+          style={({ pressed }) => [
+            styles.nudge,
+            {
+              borderColor: theme.outline,
+              backgroundColor: nudge.sent ? theme.surfaceAlt : palette.sun,
+              opacity: pressed ? 0.7 : 1,
+            },
+          ]}>
+          {nudge.sent ? (
+            <Check size={14} color={theme.textSoft} strokeWidth={3} />
+          ) : (
+            <BellRing size={14} color={theme.onAccent} strokeWidth={2.5} />
+          )}
+          <AppText variant="tiny" color={nudge.sent ? theme.textSoft : theme.onAccent}>
+            {nudge.sent ? 'Nudged' : 'Nudge'}
+          </AppText>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -193,6 +271,23 @@ const styles = StyleSheet.create({
   hint: {
     alignItems: 'flex-start',
     gap: space.sm,
+  },
+  lineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  lineLink: {
+    flex: 1,
+  },
+  nudge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    height: 32,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.pill,
+    borderWidth: border.width,
   },
   line: {
     flexDirection: 'row',

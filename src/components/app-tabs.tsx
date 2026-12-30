@@ -4,7 +4,8 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { accents, border, layout, radius, space, type AccentName } from '@/theme/tokens';
+import { useUnreadCount } from '@/features/notifications/api';
+import { accents, border, layout, palette, radius, space, type AccentName } from '@/theme/tokens';
 import { useIsWide, useTheme } from '@/theme/use-theme';
 
 import { AppText } from './ui/app-text';
@@ -32,6 +33,7 @@ const TABS: TabDef[] = [
 export default function AppTabs() {
   const theme = useTheme();
   const wide = useIsWide();
+  const unread = useUnreadCount();
 
   return (
     <Tabs
@@ -43,7 +45,7 @@ export default function AppTabs() {
         <NavContainer wide={wide}>
           {TABS.map((tab) => (
             <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <NavItem tab={tab} wide={wide} />
+              <NavItem tab={tab} wide={wide} badge={tab.name === 'inbox' ? unread : 0} />
             </TabTrigger>
           ))}
         </NavContainer>
@@ -106,18 +108,33 @@ function NavContainer({ wide, children, style, ...rest }: ViewProps & { wide: bo
 
 // The trigger passes a View ref; Pressable has its own ref type.
 type NavItemProps = Omit<TabTriggerSlotProps, 'ref'> &
-  Pick<ComponentProps<typeof Pressable>, 'ref'> & { tab: TabDef; wide: boolean };
+  Pick<ComponentProps<typeof Pressable>, 'ref'> & {
+    tab: TabDef;
+    wide: boolean;
+    /** A count shown on the icon, such as unread notifications; hidden at zero. */
+    badge: number;
+  };
 
-function NavItem({ tab, wide, isFocused, style, ...rest }: NavItemProps) {
+function NavItem({ tab, wide, badge, isFocused, style, ...rest }: NavItemProps) {
   const theme = useTheme();
   const Icon = tab.icon;
   const iconColor = isFocused ? theme.onAccent : theme.textSoft;
+  const label = badge > 0 ? `${tab.label}, ${badge} unread` : tab.label;
+  const count =
+    badge > 0 ? (
+      <View style={[styles.badge, { borderColor: theme.outline }]}>
+        <AppText variant="tiny" color={theme.onAccent} style={styles.badgeText}>
+          {badge > 9 ? '9+' : badge}
+        </AppText>
+      </View>
+    ) : null;
 
   if (wide) {
     return (
       <Pressable
         {...rest}
         accessibilityRole="tab"
+        accessibilityLabel={label}
         accessibilityState={{ selected: !!isFocused }}
         style={({ pressed }) => [
           styles.row,
@@ -128,9 +145,13 @@ function NavItem({ tab, wide, isFocused, style, ...rest }: NavItemProps) {
           pressed && styles.pressed,
         ]}>
         <Icon size={22} color={iconColor} strokeWidth={2.5} />
-        <AppText variant="label" color={isFocused ? theme.onAccent : theme.textSoft}>
+        <AppText
+          variant="label"
+          color={isFocused ? theme.onAccent : theme.textSoft}
+          style={styles.rowLabel}>
           {tab.label}
         </AppText>
+        {count}
       </Pressable>
     );
   }
@@ -139,6 +160,7 @@ function NavItem({ tab, wide, isFocused, style, ...rest }: NavItemProps) {
     <Pressable
       {...rest}
       accessibilityRole="tab"
+      accessibilityLabel={label}
       accessibilityState={{ selected: !!isFocused }}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
       <View
@@ -150,6 +172,7 @@ function NavItem({ tab, wide, isFocused, style, ...rest }: NavItemProps) {
           },
         ]}>
         <Icon size={22} color={iconColor} strokeWidth={2.5} />
+        {count ? <View style={styles.badgeCorner}>{count}</View> : null}
       </View>
       <AppText variant="tiny" color={isFocused ? theme.text : theme.textSoft}>
         {tab.label}
@@ -188,6 +211,29 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: radius.pill,
     borderWidth: border.width,
+  },
+
+  badge: {
+    minWidth: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    backgroundColor: palette.coral,
+  },
+  badgeText: {
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  badgeCorner: {
+    position: 'absolute',
+    top: -8,
+    right: -6,
+  },
+  rowLabel: {
+    flex: 1,
   },
 
   sidebar: {

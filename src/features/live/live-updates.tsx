@@ -4,6 +4,7 @@ import { useUserId } from '@/features/auth/session';
 import { circlesKey, useCircles } from '@/features/circles/api';
 import { feedKey } from '@/features/feed/api';
 import { habitsKey } from '@/features/habits/api';
+import { inboxKey } from '@/features/notifications/api';
 import { queryClient } from '@/lib/query';
 import { getSupabase } from '@/lib/supabase';
 
@@ -25,6 +26,8 @@ function keysFor(kind: string, _circleId: string | null): (readonly unknown[])[]
       return [habitsKey, feedKey];
     case 'feed':
       return [feedKey];
+    case 'inbox':
+      return [inboxKey];
     default:
       return [];
   }

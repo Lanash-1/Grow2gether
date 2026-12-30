@@ -13,6 +13,7 @@ import { TextField } from '@/components/ui/text-field';
 import { useCircles } from '@/features/circles/api';
 import { CircleBadge } from '@/features/circles/circle-badge';
 import { weekdayName } from '@/lib/dates';
+import { parseTime } from '@/lib/times';
 import { border, palette, radius, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -48,16 +49,6 @@ export const NEW_HABIT: HabitInput = {
   reminderTimes: [],
   circleIds: [],
 };
-
-/** `7:5` or `07.05` as `07:05`; null if it is not a time of day. */
-function parseTime(text: string): string | null {
-  const match = text.trim().match(/^(\d{1,2})[:.](\d{2})$/);
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (hours > 23 || minutes > 59) return null;
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
 
 export type HabitFormProps = {
   initial?: HabitInput;
