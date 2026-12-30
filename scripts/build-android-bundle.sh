@@ -3,14 +3,14 @@
 #
 #   scripts/build-android-bundle.sh <keystore file> [key alias]
 #
-# The keystore holds the upload key. Make one once, and keep it and its
-# password safe: Play accepts later uploads only if they are signed with it.
+# The keystore holds the upload key. Make one once, and keep it safe: Play
+# accepts later uploads only if they are signed with it.
 #
-#   keytool -genkeypair -v -storetype PKCS12 -keyalg RSA -keysize 2048 \
-#     -validity 10000 -alias upload -keystore ~/grow2gether-upload.jks
+#   scripts/create-upload-key.sh        (writes ~/grow2gether-upload.jks)
 #
-# The passwords are asked for here and handed to the build in its
-# environment. They are not written anywhere and do not show in the command.
+# The password is read from the macOS Keychain, where that script keeps it.
+# For a keystore made another way it is asked for here. Either way it is
+# handed to the build in its environment and written nowhere.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -39,9 +39,25 @@ if [[ "${EXPO_PUBLIC_WEB_URL:-}" != https://* ]]; then
   echo "      build will not open the web app. Set it in .env.production." >&2
 fi
 
-read -r -s -p "Keystore password: " store_password; echo
-read -r -s -p "Key password (Enter if the same): " key_password; echo
-key_password="${key_password:-$store_password}"
+# The password scripts/create-upload-key.sh put in the Keychain, if it is
+# there and opens this keystore; otherwise ask.
+store_password=""
+if command -v security >/dev/null 2>&1; then
+  kept="$(security find-generic-password -s "Grow2gether upload keystore" -a "$alias" -w \
+    2>/dev/null || true)"
+  if [[ -n "$kept" ]] && STORE_PASSWORD="$kept" keytool -list -keystore "$keystore" \
+    -alias "$alias" -storepass:env STORE_PASSWORD >/dev/null 2>&1; then
+    store_password="$kept"
+    key_password="$kept"
+    echo "Using the keystore password kept in the macOS Keychain."
+  fi
+  unset kept
+fi
+if [[ -z "$store_password" ]]; then
+  read -r -s -p "Keystore password: " store_password; echo
+  read -r -s -p "Key password (Enter if the same): " key_password; echo
+  key_password="${key_password:-$store_password}"
+fi
 
 : "${ANDROID_HOME:=$HOME/Library/Android/sdk}"
 export ANDROID_HOME

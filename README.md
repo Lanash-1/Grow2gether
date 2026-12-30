@@ -115,15 +115,14 @@ Before the first release:
 ### Android
 
 ```sh
-# Once: the upload key. Keep the file and its password safe.
-keytool -genkeypair -v -storetype PKCS12 -keyalg RSA -keysize 2048 \
-  -validity 10000 -alias upload -keystore ~/grow2gether-upload.jks
+# Once: the upload key, written to ~/grow2gether-upload.jks
+scripts/create-upload-key.sh
 
 # Each release: raise "version" and "android.versionCode" in app.json, then
 scripts/build-android-bundle.sh ~/grow2gether-upload.jks
 ```
 
-The script asks for the keystore password and writes `android/app/build/outputs/bundle/release/app-release.aab`, the file to upload in the Play Console. Google signs what testers install with its own app-signing key, so Google sign-in needs an Android OAuth client for that key's SHA-1 (Play Console > Test and release > App integrity) as well as one for the upload key, each added to the Supabase Google provider's client IDs.
+The first script gives the keystore a random password and keeps it in the macOS Keychain (login keychain, item "Grow2gether upload keystore"); nothing prints it. Keep a copy of the keystore file somewhere safe: Play accepts later uploads only if they are signed with it. The second script reads the password from the Keychain, or asks for it when the keystore was made another way, and writes `android/app/build/outputs/bundle/release/app-release.aab`, the file to upload in the Play Console. Google signs what testers install with its own app-signing key, so Google sign-in needs an Android OAuth client for that key's SHA-1 (Play Console > Test and release > App integrity) as well as one for the upload key, each added to the Supabase Google provider's client IDs.
 
 To try a release build on a device without Play: `npx expo run:android --variant release`. It is signed with the debug key.
 
