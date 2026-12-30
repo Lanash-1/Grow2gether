@@ -90,7 +90,11 @@ export async function forgetPush(): Promise<void> {
   if (!deviceToken) return;
   const token = deviceToken;
   deviceToken = null;
-  await getSupabase().rpc('unregister_push_token', { p_token: token });
+  const { error } = await getSupabase().rpc('unregister_push_token', { p_token: token });
+  // The server could not be told, as when there is no connection. Giving up
+  // the device's push address is the next best thing: what is sent to it
+  // then no longer arrives.
+  if (error) await Notifications.unregisterForNotificationsAsync().catch(() => {});
 }
 
 /**

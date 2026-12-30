@@ -11,7 +11,7 @@ import { PhotoField, type Photo } from '@/features/habits/photo-field';
 import { removePhoto, uploadGoalPhoto } from '@/features/habits/photos';
 import { formatAmount } from '@/features/habits/schedule';
 import { messageOf } from '@/lib/errors';
-import { accents, border, fonts, palette, radius, space, type AccentName } from '@/theme/tokens';
+import { accents, border, fonts, radius, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 import { useLogGoalProgress, useSetMilestoneDone, type Goal, type GoalMilestone } from './api';
@@ -160,7 +160,7 @@ function SheetBody({
             />
           </View>
           {amount.trim() !== '' && !amountValid ? (
-            <AppText variant="small" center color={palette.coralDeep}>
+            <AppText variant="small" center tone="danger" accessibilityRole="alert">
               Enter a number.
             </AppText>
           ) : null}
@@ -180,7 +180,7 @@ function SheetBody({
       <PhotoField photo={photo} onChange={setPhoto} onError={setError} attachedTo="this update" />
 
       {error ? (
-        <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+        <AppText variant="small" center tone="danger" accessibilityRole="alert">
           {error}
         </AppText>
       ) : null}

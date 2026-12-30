@@ -86,6 +86,22 @@ Without the key the web app runs with no push, and says so under Me > Notificati
 
 Until credentials are set for a kind of device, pushes to it are recorded as skipped with the note `push_not_configured`.
 
+## Account deletion and privacy
+
+A person deletes their account under Me > Delete account, or on the web at `/delete-account` after signing in there (the public address Google Play asks for). The `delete-account` Edge Function removes their photos from storage and then the account, and the database removes everything else that was theirs. Deploy it once per project:
+
+```sh
+supabase functions deploy delete-account
+```
+
+The privacy policy is the page `/privacy`, open without signing in. Its text is in `src/features/legal/privacy.ts`; keep it true to what the app does. Set `EXPO_PUBLIC_CONTACT_EMAIL` to give it a contact address.
+
+## Offline
+
+The app keeps each person's own habits, goals, circles and inbox on the device (for up to a week, apart for each person, removed on sign-out), so it opens without a connection. Check-ins and undos made offline are kept, shown as done, and sent in order once the connection is back, also after the app was closed in between. Everything else needs a connection and says so. A check-in with a new photo is not queued, because the photo cannot be uploaded.
+
+To try it on the Android emulator: `adb shell cmd connectivity airplane-mode enable`, then `disable`. A debug build loads its code from the dev server over the emulated network, which airplane mode cuts, so it cannot be restarted while offline unless it reaches the dev server over USB instead (`adb reverse tcp:8081 tcp:8081`, with the app's dev server host set to `localhost:8081`). A release build carries its code and has no such need.
+
 ## Checks
 
 ```sh
@@ -103,10 +119,10 @@ npm run test:db     # database rules, against the linked Supabase project
 src/app/          routes (Expo Router)
 src/characters/   animated characters and moods
 src/components/   shared UI
-src/features/     auth, profile, circles, habits, goals, challenges, feed, chat, leaderboard, xp, celebrations, nudges, notifications and other feature logic
+src/features/     auth, profile, circles, habits, goals, challenges, feed, chat, leaderboard, xp, celebrations, nudges, notifications, offline, account, legal and other feature logic
 src/theme/        design tokens
 src/lib/          Supabase client, query setup, date helpers
-supabase/         migrations, edge functions, database tests
+supabase/         migrations, edge functions (push-dispatch, delete-account), database tests
 public/           files the web app serves as they are: service worker, manifest, icons
 scripts/          one-time setup helpers
 assets/           images bundled into the apps; brand/icon.svg is the source of the icons

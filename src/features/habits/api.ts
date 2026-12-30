@@ -1,9 +1,10 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { onlineManager, useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 
 import type { Database, Tables } from '@/lib/database.types';
 import { addDays, weekStart, type LocalDate } from '@/lib/dates';
 import { queryClient } from '@/lib/query';
 import { getSupabase } from '@/lib/supabase';
+import { NotReadyError, isTransient, retryDelay } from '@/features/offline/rules';
 import { refreshXp } from '@/features/xp/api';
 import type { AccentName } from '@/theme/tokens';
 
@@ -216,6 +217,15 @@ export type CheckInInput = {
  */
 const checkInScope = { id: 'check-in' };
 
+/**
+ * Names the two mutations, so that one saved while offline can be sent after
+ * the app was closed and opened again: the query client finds how to send it
+ * by this key.
+ */
+export const checkInKey = ['check-in'] as const;
+const setKey = [...checkInKey, 'set'] as const;
+const undoKey = [...checkInKey, 'undo'] as const;
+
 type Snapshot = [readonly unknown[], MyHabit[] | undefined][];
 
 /** Applies a change to every cached list of the person's habits; returns what was there. */
@@ -231,23 +241,107 @@ function restore(snapshot: Snapshot | undefined) {
 }
 
 /**
+ * Makes sure there is a session to send with. After time offline the session
+ * may have run out and not be renewed yet; sending then would go out as
+ * nobody and be refused for good, so it waits instead.
+ */
+async function sessionReady(): Promise<void> {
+  const { data, error } = await getSupabase().auth.getSession();
+  if (data.session) return;
+  if (error && isTransient(error)) throw new NotReadyError('The session is not renewed yet.');
+  throw new Error('Nobody is signed in.');
+}
+
+async function sendCheckIn(input: CheckInInput): Promise<Checkin> {
+  const { habit, date, value, note, photoPath } = input;
+  await sessionReady();
+  const { data, error } = await getSupabase().rpc('check_in', {
+    p_habit_id: habit.id,
+    p_date: date,
+    p_value: habit.kind === 'count' ? value : undefined,
+    p_note: note ?? undefined,
+    p_photo_path: photoPath ?? undefined,
+  });
+  if (error) throw error;
+  return data;
+}
+
+type UndoInput = { habitId: string; date: LocalDate };
+
+async function sendUndo(input: UndoInput): Promise<void> {
+  await sessionReady();
+  const { error } = await getSupabase().rpc('undo_check_in', {
+    p_habit_id: input.habitId,
+    p_date: input.date,
+  });
+  if (error) throw error;
+}
+
+/**
+ * What the two have in common. Unlike other changes they wait for a
+ * connection instead of failing without one, and are sent again for as long
+ * as the request does not arrive. The screen already shows them as done.
+ */
+const queued = {
+  scope: checkInScope,
+  networkMode: 'online',
+  retry: (_failures: number, error: unknown) => isTransient(error),
+  retryDelay,
+  onError: (_error: unknown, _input: unknown, snapshot: Snapshot | undefined) => restore(snapshot),
+  onSettled: () => {
+    // While more are waiting, their changes are on screen only; loading the
+    // habits again now would take those away for a moment.
+    if (queryClient.isMutating({ mutationKey: checkInKey }) <= 1) refreshHabits();
+  },
+} as const;
+
+queryClient.setMutationDefaults(setKey, { ...queued, mutationFn: sendCheckIn });
+queryClient.setMutationDefaults(undoKey, { ...queued, mutationFn: sendUndo });
+
+/** Whether a check-in or undo is being held back: no connection, or it did not get through. */
+function isHeld(state: { status: string; isPaused: boolean; failureCount: number }): boolean {
+  if (state.status !== 'pending') return false;
+  return state.failureCount > 0 || (state.isPaused && !onlineManager.isOnline());
+}
+
+/**
+ * Waits for a check-in or undo to be sent. Gives up waiting, and says
+ * 'held', as soon as it is clear that it has to wait for a connection: it is
+ * kept and sent later, so there is nothing to wait for on screen.
+ */
+export async function sentOrHeld(sending: Promise<unknown>): Promise<'sent' | 'held'> {
+  const cache = queryClient.getMutationCache();
+  let stop = () => {};
+  const held = new Promise<'held'>((resolve) => {
+    const look = () => {
+      if (cache.findAll({ mutationKey: checkInKey }).some((m) => isHeld(m.state))) resolve('held');
+    };
+    stop = cache.subscribe(look);
+    look();
+  });
+  try {
+    return await Promise.race([sending.then(() => 'sent' as const), held]);
+  } finally {
+    stop();
+  }
+}
+
+/** How many check-ins and undos are waiting to be sent. */
+export function useHeldCheckIns(): number {
+  return useMutationState({
+    filters: { mutationKey: checkInKey, status: 'pending' },
+    select: (mutation) => isHeld(mutation.state),
+  }).filter(Boolean).length;
+}
+
+/**
  * Records a habit for a date. The screen updates at once and is corrected if
- * the server refuses.
+ * the server refuses. Without a connection the check-in is kept and sent
+ * when there is one again.
  */
 export function useCheckIn(today: LocalDate) {
-  return useMutation({
-    scope: checkInScope,
-    mutationFn: async ({ habit, date, value, note, photoPath }: CheckInInput): Promise<Checkin> => {
-      const { data, error } = await getSupabase().rpc('check_in', {
-        p_habit_id: habit.id,
-        p_date: date,
-        p_value: habit.kind === 'count' ? value : undefined,
-        p_note: note ?? undefined,
-        p_photo_path: photoPath ?? undefined,
-      });
-      if (error) throw error;
-      return data;
-    },
+  return useMutation<Checkin, Error, CheckInInput, Snapshot>({
+    mutationKey: setKey,
     onMutate: ({ habit, date, value, note, photoPath }) =>
       editCachedHabits((habits) =>
         habits.map((cached) => {
@@ -274,22 +368,13 @@ export function useCheckIn(today: LocalDate) {
           };
         }),
       ),
-    onError: (_error, _input, snapshot) => restore(snapshot),
-    onSettled: refreshHabits,
   });
 }
 
-/** Takes back a check-in made today. */
+/** Takes back a check-in made today. Kept and sent later, like a check-in, without a connection. */
 export function useUndoCheckIn() {
-  return useMutation({
-    scope: checkInScope,
-    mutationFn: async (input: { habitId: string; date: LocalDate }): Promise<void> => {
-      const { error } = await getSupabase().rpc('undo_check_in', {
-        p_habit_id: input.habitId,
-        p_date: input.date,
-      });
-      if (error) throw error;
-    },
+  return useMutation<void, Error, UndoInput, Snapshot>({
+    mutationKey: undoKey,
     onMutate: ({ habitId, date }) =>
       editCachedHabits((habits) =>
         habits.map((cached) =>
@@ -298,7 +383,5 @@ export function useUndoCheckIn() {
             : cached,
         ),
       ),
-    onError: (_error, _input, snapshot) => restore(snapshot),
-    onSettled: refreshHabits,
   });
 }

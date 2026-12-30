@@ -17,11 +17,13 @@ import { signOut } from '@/features/auth/actions';
 import { useSession } from '@/features/auth/session';
 import { useCreateProfile } from '@/features/profile/api';
 import { BuddyEditor } from '@/features/profile/buddy-editor';
-import { palette, space, type AccentName } from '@/theme/tokens';
+import { usePageTitle } from '@/lib/page-title';
+import { space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export default function OnboardingScreen() {
   const theme = useTheme();
+  usePageTitle('Choose your buddy');
   const insets = useSafeAreaInsets();
   const auth = useSession();
   const createProfile = useCreateProfile();
@@ -107,7 +109,7 @@ export default function OnboardingScreen() {
           />
 
           {createProfile.isError ? (
-            <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+            <AppText variant="small" center tone="danger" accessibilityRole="alert">
               Could not save your buddy. {createProfile.error.message}
             </AppText>
           ) : null}

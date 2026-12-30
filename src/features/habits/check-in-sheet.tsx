@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { Minus, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
@@ -9,10 +10,10 @@ import { Sheet } from '@/components/ui/sheet';
 import { TextField } from '@/components/ui/text-field';
 import { formatDay, localDateIn, type LocalDate } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
-import { accents, border, fonts, palette, radius, space, type AccentName } from '@/theme/tokens';
+import { accents, border, fonts, radius, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-import { useCheckIn, useUndoCheckIn, type MyHabit } from './api';
+import { sentOrHeld, useCheckIn, useUndoCheckIn, type MyHabit } from './api';
 import { PhotoField, type Photo } from './photo-field';
 import { removePhoto, uploadCheckinPhoto } from './photos';
 import { formatAmount } from './schedule';
@@ -83,6 +84,13 @@ function SheetBody({
 
   async function save() {
     if (!amountValid || busy) return;
+    if (photo.kind === 'picked' && !onlineManager.isOnline()) {
+      // A check-in can wait for a connection; a photo cannot be kept until then.
+      setError(
+        'A photo needs a connection. Remove it to check in now, or try again when you are online.',
+      );
+      return;
+    }
     setBusy(true);
     setError(null);
     let uploaded: string | null = null;
@@ -92,8 +100,11 @@ function SheetBody({
         uploaded = await uploadCheckinPhoto(habit.owner_id, habit.id, date, photo.uri);
         photoPath = uploaded;
       }
-      await checkIn.mutateAsync({ habit, date, value: amountNumber, note, photoPath });
-      if (existing?.photo_path && existing.photo_path !== photoPath) {
+      const sending = checkIn.mutateAsync({ habit, date, value: amountNumber, note, photoPath });
+      // Without a connection the check-in is kept and sent later; the old
+      // photo stays until then, as the check-in still points at it.
+      const outcome = await sentOrHeld(sending);
+      if (outcome === 'sent' && existing?.photo_path && existing.photo_path !== photoPath) {
         void removePhoto(existing.photo_path);
       }
       onClose();
@@ -109,8 +120,8 @@ function SheetBody({
     setBusy(true);
     setError(null);
     try {
-      await undo.mutateAsync({ habitId: habit.id, date });
-      if (existing?.photo_path) void removePhoto(existing.photo_path);
+      const outcome = await sentOrHeld(undo.mutateAsync({ habitId: habit.id, date }));
+      if (outcome === 'sent' && existing?.photo_path) void removePhoto(existing.photo_path);
       onClose();
     } catch (e) {
       setBusy(false);
@@ -201,7 +212,7 @@ function SheetBody({
       <PhotoField photo={photo} onChange={setPhoto} onError={setError} attachedTo="this check-in" />
 
       {error ? (
-        <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+        <AppText variant="small" center tone="danger" accessibilityRole="alert">
           {error}
         </AppText>
       ) : null}

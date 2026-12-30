@@ -6,9 +6,11 @@ import { signOutOfGoogle } from './google-sign-in';
 export async function signOut(): Promise<void> {
   // While still signed in: this device must stop getting this person's pushes.
   await forgetPush().catch(() => {});
-  await signOutOfGoogle();
-  const { error } = await getSupabase().auth.signOut();
-  if (error) throw error;
+  await signOutOfGoogle().catch(() => {});
+  // This device only: the person stays signed in on their other devices. The
+  // session is removed from the device before the server is told, so signing
+  // out works without a connection too.
+  await getSupabase().auth.signOut({ scope: 'local' });
 }
 
 /**

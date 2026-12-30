@@ -55,6 +55,15 @@ export type Theme = {
   edge: string;
   /** Text placed on any accent color. */
   onAccent: string;
+  /**
+   * Colored text on the page or a card: something went wrong, went well, or
+   * is being celebrated. The accent colors themselves are too light or too
+   * dark to read as text on one of the two themes, so these are tuned to
+   * keep a contrast of at least 4.5 to 1 on every background.
+   */
+  danger: string;
+  good: string;
+  gold: string;
 };
 
 export const lightTheme: Theme = {
@@ -67,6 +76,9 @@ export const lightTheme: Theme = {
   outline: palette.ink,
   edge: palette.ink,
   onAccent: palette.ink,
+  danger: '#BF3434',
+  good: '#137A3E',
+  gold: '#8F5E00',
 };
 
 export const darkTheme: Theme = {
@@ -79,6 +91,9 @@ export const darkTheme: Theme = {
   outline: '#0A0919',
   edge: '#0A0919',
   onAccent: palette.ink,
+  danger: '#FF8A8A',
+  good: palette.leaf,
+  gold: palette.sun,
 };
 
 export const space = {

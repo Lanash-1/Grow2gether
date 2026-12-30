@@ -11,8 +11,7 @@
 // push for which no credentials are set is recorded as skipped and stays in
 // the inbox only.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
-
+import { adminClient } from '../_shared/admin.ts';
 import {
   androidMessage,
   base64Url,
@@ -48,18 +47,6 @@ function serviceAccount(): ServiceAccount | null {
   } catch {
     return null;
   }
-}
-
-/** The key this function reaches the database with, as the service role. */
-function adminKey(): string {
-  const keys = Deno.env.get('SUPABASE_SECRET_KEYS');
-  if (keys) {
-    const named = JSON.parse(keys) as Record<string, string>;
-    if (named.default) return named.default;
-  }
-  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (legacy) return legacy;
-  throw new Error('No key to reach the database with.');
 }
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
@@ -171,9 +158,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 Deno.serve(async () => {
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, adminKey(), {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const db = adminClient();
   const account = serviceAccount();
   const vapid = readVapidKeys(
     Deno.env.get('VAPID_SUBJECT'),

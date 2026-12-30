@@ -37,12 +37,12 @@ import { CircleUnavailable } from '@/features/circles/circle-unavailable';
 import { useToday } from '@/features/habits/use-today';
 import { deviceTimezone } from '@/features/profile/api';
 import { messageOf } from '@/lib/errors';
+import { usePageTitle } from '@/lib/page-title';
 import {
   accents,
   border,
   fonts,
   layout,
-  palette,
   radius,
   space,
   type AccentName,
@@ -69,6 +69,7 @@ export default function ChatScreen() {
 
 function Chat({ circle }: { circle: CircleWithMembers }) {
   const theme = useTheme();
+  usePageTitle(`${circle.name} chat`);
   const wide = useIsWide();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -211,7 +212,7 @@ function Chat({ circle }: { circle: CircleWithMembers }) {
             ) : null}
           </View>
 
-          {messages.isError ? (
+          {messages.isLoadingError ? (
             <AppText variant="body" soft center>
               {messageOf(messages.error, 'Could not load the chat. Check your connection.')}
             </AppText>
@@ -252,7 +253,7 @@ function Chat({ circle }: { circle: CircleWithMembers }) {
         </ScrollView>
 
         {send.isError ? (
-          <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">
+          <AppText variant="small" tone="danger" accessibilityRole="alert">
             {messageOf(send.error, 'That did not send. Check your connection and try again.')}
           </AppText>
         ) : null}
@@ -395,7 +396,7 @@ function Bubble({ row, sender, tone, open, removable, onPress, onRemove }: Bubbl
             </AppText>
             {open && removable ? (
               <Pressable accessibilityRole="button" hitSlop={8} onPress={onRemove}>
-                <AppText variant="label" color={palette.coralDeep}>
+                <AppText variant="label" tone="danger">
                   Remove
                 </AppText>
               </Pressable>

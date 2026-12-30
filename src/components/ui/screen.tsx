@@ -4,11 +4,13 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePageTitle } from '@/lib/page-title';
 import { layout, space } from '@/theme/tokens';
 import { useIsRoomy, useIsWide, useTheme } from '@/theme/use-theme';
 
 import { AppText } from './app-text';
 import { IconButton } from './icon-button';
+import { OfflineNotice } from './offline-notice';
 
 export type ScreenProps = {
   title: string;
@@ -40,6 +42,7 @@ export function Screen({ title, subtitle, leading, action, back, aside, children
   const split = useIsRoomy() && !!aside;
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  usePageTitle(title);
 
   return (
     // Shrinks the page above the keyboard, so a field being typed in stays in view.
@@ -57,6 +60,7 @@ export function Screen({ title, subtitle, leading, action, back, aside, children
           },
         ]}>
         <View style={[styles.column, split && styles.splitColumn]}>
+          <OfflineNotice />
           {back ? (
             <IconButton
               label="Back"

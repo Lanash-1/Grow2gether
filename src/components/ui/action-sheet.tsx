@@ -25,9 +25,9 @@ export function ActionSheet({ visible, title, actions, onClose }: ActionSheetPro
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessible={false}>
         <Pressable style={styles.holder} onPress={() => {}} accessible={false}>
-          <Card>
+          <Card accessibilityViewIsModal>
             <View style={styles.content}>
-              <AppText variant="heading" center>
+              <AppText variant="heading" center accessibilityRole="header">
                 {title}
               </AppText>
               {actions.map((action) => (

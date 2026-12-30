@@ -34,6 +34,7 @@ export function ToggleRow({ label, description, value, onChange, leading, disabl
       </View>
       <Switch
         accessibilityLabel={label}
+        accessibilityHint={description}
         value={value}
         onValueChange={onChange}
         disabled={disabled}

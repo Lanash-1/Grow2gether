@@ -25,7 +25,7 @@ import { useMyProfile, useSyncTimezone, type Profile } from '@/features/profile/
 import { addDays, formatDay, localHourIn, type LocalDate } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
 import { useJustRose } from '@/lib/use-just-rose';
-import { palette, space, type AccentName } from '@/theme/tokens';
+import { space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export default function TodayRoute() {
@@ -143,7 +143,7 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
           </View>
         ) : undefined
       }>
-      {habits.isPending ? null : habits.isError ? (
+      {habits.isPending ? null : habits.isLoadingError ? (
         <Card>
           <View style={styles.problem}>
             <AppText variant="body" soft center>
@@ -199,7 +199,7 @@ function TodayScreen({ userId, profile }: { userId: string; profile: Profile }) 
           </Card>
 
           {problem ? (
-            <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+            <AppText variant="small" center tone="danger" accessibilityRole="alert">
               {problem}
             </AppText>
           ) : null}

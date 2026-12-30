@@ -71,7 +71,7 @@ export default function PersonScreen() {
   // Circles the two are both in. Every circle the person sees is one of theirs.
   const common = (circles ?? []).filter((c) => c.members.some((m) => m.user_id === personId));
   const circleNames = new Map(common.map((c) => [c.id, c.name]));
-  const failed = habits.isError ? habits : goals.isError ? goals : null;
+  const failed = habits.isLoadingError ? habits : goals.isLoadingError ? goals : null;
   const nothing = habits.data?.length === 0 && goals.data?.length === 0;
 
   return (

@@ -278,7 +278,7 @@ FCM (Android)        Web Push (browsers)
 
 ### Client
 - Expo SDK 58, TypeScript in strict mode, Expo Router for navigation and deep links.
-- TanStack Query for server state, with realtime events invalidating queries. Check-ins are optimistic and queued when offline.
+- TanStack Query for server state, with realtime events invalidating queries. Check-ins are optimistic and queued when offline (see Offline below).
 - Zustand for local UI state; react-hook-form and zod for forms.
 - Styling with our own design tokens and StyleSheet. No UI kit, because the look is custom.
 - Characters with react-native-svg and Reanimated, which run on Android and web.
@@ -323,13 +323,32 @@ FCM (Android)        Web Push (browsers)
 | `xp_events` | XP ledger |
 | `weekly_recaps` | Frozen weekly results per circle |
 
+### Offline
+- The device keeps what every tab needs to open: the person's profile, habits with recent check-ins, goals, circles, inbox and settings. Feeds, chat, leaderboards and challenges are only shown fresh. The copy is kept apart for each person, for at most a week, and is removed on sign-out, on account deletion and when someone else signs in. A new version of the app starts with an empty copy, and a check-in still waiting to be sent at that moment is lost.
+- A check-in or an undo made without a connection is shown at once, kept on the device and sent when the connection is back, in the order made, also if the app was closed in between. Sending is tried again for as long as the request does not get through; an answer from the server, even a refusal, is final, and a refused check-in is taken back on screen.
+- Everything else needs a connection, and fails at once with a message that says so rather than waiting.
+- A check-in with a new photo is not queued, because the photo cannot be uploaded. The sheet says so, and offers to check in without it.
+- A notice at the top of every screen says when the device is offline and how many check-in changes are waiting.
+- A session that runs out while offline cannot be renewed until the connection is back. The person stays signed in on what the device has saved, and nothing is sent in their name until the session is renewed, which can take up to a minute after reconnecting.
+- When refreshing fails, a screen keeps showing what it has. The error card appears only when there is nothing to show.
+- Signing out while check-ins are still waiting to be sent asks first, because they would be lost.
+- Signing out ends the session on this device only, and works without a connection. The server is then told as soon as it can be reached; if the device's push registration could not be removed, the device gives up its push address instead.
+
+### Accessibility
+- Every control has a role and a name for screen readers; tabs, choices and switches report their state; progress rings and bars report their value.
+- Errors are announced when they appear. Dialogs and sheets keep screen readers inside them while open.
+- Text colors meet WCAG AA contrast (4.5:1) in both themes, including the red, green and gold used for problems, done states and celebrations.
+- Touch targets are at least 44 points. Text follows the device's text size; layouts wrap rather than clip, checked at 1.5 times.
+- Characters and confetti stand still when the device asks for reduced motion.
+- On the web each screen names the browser tab.
+
 ### Privacy and security
 - Row-level security on every table. A habit, goal, check-in or photo is readable only by its owner and by members of circles it is shared with.
 - Photos live in a private bucket and are served through short-lived signed URLs.
 - Joining a circle goes through a server function that checks the code and the 12-member cap.
 - Nudge limits are enforced in the database, not only in the app.
-- Account deletion is available in the app and on a public web page, as Google Play requires.
-- A privacy policy page is published with the web app.
+- Account deletion is available in the app (Me > Delete account) and on a public web page (`/delete-account`, after signing in there), as Google Play requires. The person confirms once; an Edge Function then removes their photos and their account, and the database removes everything else that was theirs: profile, habits, check-ins, goals, messages, comments, reactions, XP, notifications and devices. A circle they own passes to its longest-standing member, or is deleted with its last member. If the photos cannot be removed, the account is kept and the person is asked to try again.
+- A privacy policy page (`/privacy`) is published with the web app and linked from the sign-in page and from Me. It is open without signing in.
 
 ### Time
 - Each person's timezone is read from their device and stored on their profile. The app updates it when the device's timezone changes.
@@ -467,6 +486,9 @@ These were filled in to complete the plan and are easy to change now:
 - Reminders, the end-of-day summary and the streak-at-risk alert are not written to the inbox at all when switched off; everything else still lands there.
 - Chat is text only.
 - All reminders are sent by the server rather than scheduled on the device.
+- Offline, only check-ins and undos are queued; other changes ask for a connection.
+- The device keeps a person's data for at most a week without a refresh.
+- The privacy policy says the app is not meant for children under 13.
 - English only.
 - One production Supabase project plus local development; no staging project.
 - The web app starts on a free hosting subdomain.

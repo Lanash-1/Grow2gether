@@ -15,7 +15,7 @@ import { useToday } from '@/features/habits/use-today';
 import { deviceTimezone } from '@/features/profile/api';
 import type { LocalDate } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
-import { accents, palette, space, type AccentName } from '@/theme/tokens';
+import { accents, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 import { useChallenges, useJoinChallenge, type Challenge } from './api';
@@ -38,7 +38,7 @@ export function ChallengeList({ circle, habits, userId }: ChallengeListProps) {
   const join = useJoinChallenge();
 
   if (challenges.isPending) return null;
-  if (challenges.isError) {
+  if (challenges.isLoadingError) {
     return (
       <Card>
         <View style={styles.problem}>
@@ -211,7 +211,7 @@ function ChallengeCard({
           )}
         </View>
         {error ? (
-          <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">
+          <AppText variant="small" tone="danger" accessibilityRole="alert">
             {error}
           </AppText>
         ) : null}

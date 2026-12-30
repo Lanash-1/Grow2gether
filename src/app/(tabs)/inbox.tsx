@@ -84,7 +84,7 @@ export default function InboxScreen() {
           </View>
         </Card>
       ) : null}
-      {inbox.isError ? (
+      {inbox.isLoadingError ? (
         <Card>
           <View style={styles.problem}>
             <AppText variant="body" soft center>
@@ -218,7 +218,7 @@ function HabitActions({
   if (date !== today) return null;
   if (!statusOn(habit, habit.checkins, today).due) {
     return (
-      <AppText variant="label" color={palette.leafDeep}>
+      <AppText variant="label" tone="good">
         Done for today
       </AppText>
     );
@@ -247,7 +247,7 @@ function HabitActions({
         ) : null}
       </View>
       {failure ? (
-        <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">
+        <AppText variant="small" tone="danger" accessibilityRole="alert">
           {messageOf(failure, 'That did not go through. Check your connection and try again.')}
         </AppText>
       ) : null}

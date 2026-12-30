@@ -59,8 +59,8 @@ export function Leaderboard({ circle, userId, week, onWeekChange }: LeaderboardP
 
   const picker = <Segmented value={week} onChange={onWeekChange} tone="sky" options={WEEKS} />;
 
-  if (live.isError || (week === 'last' && recap.isError)) {
-    const failed = live.isError ? live : recap;
+  if (live.isLoadingError || (week === 'last' && recap.isLoadingError)) {
+    const failed = live.isLoadingError ? live : recap;
     return (
       <>
         {picker}

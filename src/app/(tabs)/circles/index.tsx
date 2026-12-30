@@ -18,7 +18,7 @@ import { useTheme } from '@/theme/use-theme';
 
 export default function CirclesScreen() {
   const theme = useTheme();
-  const { data: circles, isPending, isError, error, refetch } = useCircles();
+  const { data: circles, isPending, isLoadingError, error, refetch } = useCircles();
   const { data: unread } = useChatUnread();
 
   return (
@@ -32,7 +32,7 @@ export default function CirclesScreen() {
         </Link>
       </View>
 
-      {isPending ? null : isError ? (
+      {isPending ? null : isLoadingError ? (
         <Card>
           <View style={styles.problem}>
             <AppText variant="body" soft center>

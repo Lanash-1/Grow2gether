@@ -36,6 +36,8 @@ export function Sheet({ visible, onClose, children }: SheetProps) {
           {/* Presses inside the panel must not close it. */}
           <Pressable
             accessible={false}
+            // Screen readers stay inside the panel while it is open.
+            accessibilityViewIsModal
             onPress={() => {}}
             style={[
               styles.sheet,

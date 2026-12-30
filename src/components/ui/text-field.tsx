@@ -45,7 +45,7 @@ export function TextField({ label, error, hint, style, onFocus, onBlur, ...rest 
         ]}
       />
       {error || hint ? (
-        <AppText variant="small" soft={!error} color={error ? palette.coralDeep : undefined}>
+        <AppText variant="small" soft={!error} tone={error ? 'danger' : undefined}>
           {error ?? hint}
         </AppText>
       ) : null}

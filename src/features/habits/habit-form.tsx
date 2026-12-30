@@ -236,7 +236,7 @@ export function HabitForm({
                   ))}
                 </View>
                 {!scheduleValid ? (
-                  <AppText variant="small" color={palette.coralDeep}>
+                  <AppText variant="small" tone="danger" accessibilityRole="alert">
                     Pick at least one day.
                   </AppText>
                 ) : null}
@@ -358,7 +358,7 @@ export function HabitForm({
       {children}
 
       {error ? (
-        <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+        <AppText variant="small" center tone="danger" accessibilityRole="alert">
           {error}
         </AppText>
       ) : null}

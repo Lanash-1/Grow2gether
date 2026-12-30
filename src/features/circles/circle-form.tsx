@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ColorSwatches } from '@/components/ui/color-swatches';
 import { TextField } from '@/components/ui/text-field';
-import { border, palette, radius, space, type AccentName } from '@/theme/tokens';
+import { border, radius, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 import type { CircleDetails } from './api';
@@ -92,7 +92,7 @@ export function CircleForm({ initial, submitLabel, busy, error, onSubmit }: Circ
       </View>
 
       {error ? (
-        <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+        <AppText variant="small" center tone="danger" accessibilityRole="alert">
           {error}
         </AppText>
       ) : null}

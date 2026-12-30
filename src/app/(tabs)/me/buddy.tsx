@@ -9,7 +9,7 @@ import { TextField } from '@/components/ui/text-field';
 import { useUserId } from '@/features/auth/session';
 import { useMyProfile, useUpdateProfile, type Profile } from '@/features/profile/api';
 import { BuddyEditor } from '@/features/profile/buddy-editor';
-import { palette, type AccentName } from '@/theme/tokens';
+import { type AccentName } from '@/theme/tokens';
 
 /** Where a person changes their buddy, its name and their own. */
 export default function BuddyScreen() {
@@ -80,7 +80,7 @@ function BuddyForm({ profile }: { profile: Profile }) {
       />
 
       {update.isError ? (
-        <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+        <AppText variant="small" center tone="danger" accessibilityRole="alert">
           Could not save your changes. {update.error.message}
         </AppText>
       ) : null}

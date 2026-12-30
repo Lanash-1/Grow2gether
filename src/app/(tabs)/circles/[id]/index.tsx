@@ -189,7 +189,7 @@ export default function CircleScreen() {
       />
 
       {shown === 'board' ? (
-        shared.isError ? (
+        shared.isLoadingError ? (
           <Card>
             <View style={styles.problem}>
               <AppText variant="body" soft center>

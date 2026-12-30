@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,8 +8,9 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { signInAsTestUser } from '@/features/auth/actions';
 import { GoogleSignIn } from '@/features/auth/google-sign-in';
+import { usePageTitle } from '@/lib/page-title';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { palette, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export default function SignInScreen() {
@@ -16,6 +18,7 @@ export default function SignInScreen() {
   const insets = useSafeAreaInsets();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  usePageTitle('Sign in');
 
   // Stable identity: the web button re-renders Google's widget when this changes.
   const showError = useCallback((message: string) => setError(message), []);
@@ -68,16 +71,20 @@ export default function SignInScreen() {
             ) : null}
           </View>
         ) : (
-          <AppText variant="body" center color={palette.coralDeep}>
+          <AppText variant="body" center tone="danger">
             The backend is not configured. Copy .env.example to .env.local and fill it in.
           </AppText>
         )}
 
         {error ? (
-          <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+          <AppText variant="small" center tone="danger" accessibilityRole="alert">
             {error}
           </AppText>
         ) : null}
+
+        <Link href="/privacy" asChild>
+          <Button label="How your data is handled" tone="plain" center />
+        </Link>
       </View>
     </ScrollView>
   );

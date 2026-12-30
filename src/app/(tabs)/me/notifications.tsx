@@ -18,7 +18,7 @@ import {
 import { usePushStatus, useTurnOnPush, type PushStatus } from '@/features/notifications/push';
 import { messageOf } from '@/lib/errors';
 import { clockTime, parseTime } from '@/lib/times';
-import { palette, space, type AccentName } from '@/theme/tokens';
+import { space, type AccentName } from '@/theme/tokens';
 
 const ON_WEB = Platform.OS === 'web';
 
@@ -136,7 +136,7 @@ export default function NotificationSettingsScreen() {
       subtitle="Choose what you hear about, and when."
       back="/me">
       {failure ? (
-        <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">
+        <AppText variant="small" tone="danger" accessibilityRole="alert">
           {messageOf(failure, 'Could not save that. Check your connection and try again.')}
         </AppText>
       ) : null}

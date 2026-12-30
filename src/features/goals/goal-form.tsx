@@ -12,7 +12,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { TextField } from '@/components/ui/text-field';
 import { ShareField } from '@/features/circles/share-field';
 import type { LocalDate } from '@/lib/dates';
-import { palette, space, type AccentName } from '@/theme/tokens';
+import { space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 import type { GoalInput } from './api';
@@ -275,7 +275,7 @@ export function GoalForm({
       </View>
 
       {error ? (
-        <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+        <AppText variant="small" center tone="danger" accessibilityRole="alert">
           {error}
         </AppText>
       ) : null}

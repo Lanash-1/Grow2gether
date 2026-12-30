@@ -228,7 +228,7 @@ export default function ChallengeScreen() {
             onPress={() => join.mutate(challenge.id)}
           />
           {join.isError ? (
-            <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+            <AppText variant="small" center tone="danger" accessibilityRole="alert">
               {messageOf(join.error, 'Could not join the challenge. Try again.')}
             </AppText>
           ) : null}
@@ -240,7 +240,7 @@ export default function ChallengeScreen() {
           <AppText variant="heading" accessibilityRole="header">
             Taking part
           </AppText>
-          {habits.isError ? (
+          {habits.isLoadingError ? (
             <AppText variant="body" soft>
               {messageOf(habits.error, 'Could not load who is taking part.')}
             </AppText>

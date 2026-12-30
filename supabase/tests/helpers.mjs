@@ -43,6 +43,11 @@ function newClient() {
   });
 }
 
+/** A client for someone who is not signed in. */
+export function visitor() {
+  return newClient();
+}
+
 /** Runs SQL as the database owner, for setup the API does not allow and for cleanup. */
 export function sql(statement) {
   const out = execFileSync('supabase', ['db', 'query', '--linked', statement], {
@@ -106,6 +111,12 @@ export async function makeUser(name, { timezone = 'Asia/Kolkata', onboard = true
 export function deleteAccount(user) {
   sql(`delete from auth.users where is_anonymous and id = '${user.id}'`);
   pool = pool.filter((entry) => entry.id !== user.id);
+}
+
+/** Drops a test person whose account no longer exists, so they are not signed in again. */
+export function forget(user) {
+  pool = pool.filter((entry) => entry.id !== user.id);
+  inUse.delete(user.id);
 }
 
 /** Call from `after`: wipes the test data and remembers the sessions for the next run. */

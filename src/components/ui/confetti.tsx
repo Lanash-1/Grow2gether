@@ -86,7 +86,9 @@ export function Confetti({ burst, from = 0.45, inset = 0 }: ConfettiProps) {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[StyleSheet.absoluteFill, { left: inset }]}
+      // Clipped: a piece that flies past the edge must not widen the page,
+      // which in a browser would let it scroll sideways.
+      style={[StyleSheet.absoluteFill, { left: inset, overflow: 'hidden' }]}
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
         if (width !== box.width || height !== box.height) setBox({ width, height });

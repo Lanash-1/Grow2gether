@@ -39,7 +39,7 @@ import { formatDate, localDateIn } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
 import { timeAgo } from '@/lib/time-ago';
 import { useNow } from '@/lib/use-now';
-import { accents, border, palette, space, type AccentName } from '@/theme/tokens';
+import { accents, border, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 /** Something the person is being asked to confirm. */
@@ -271,7 +271,7 @@ export default function GoalScreen() {
           <AppText variant="heading" accessibilityRole="header">
             Updates
           </AppText>
-          {updates.isError ? (
+          {updates.isLoadingError ? (
             <AppText variant="body" soft>
               {messageOf(updates.error, 'Could not load the updates.')}
             </AppText>
@@ -315,7 +315,7 @@ export default function GoalScreen() {
 
       <View style={styles.section}>
         {setAbandoned.isError && !asking ? (
-          <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+          <AppText variant="small" center tone="danger" accessibilityRole="alert">
             {messageOf(setAbandoned.error, 'Could not change the goal. Try again.')}
           </AppText>
         ) : null}

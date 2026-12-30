@@ -60,7 +60,7 @@ export function CircleFeed({ circle, userId, onOpenRecap }: CircleFeedProps) {
   const profiles = new Map(circle.members.map((member) => [member.user_id, member.profile]));
 
   if (feed.isPending) return null;
-  if (feed.isError) {
+  if (feed.isLoadingError) {
     return (
       <Card>
         <View style={styles.problem}>
@@ -573,7 +573,7 @@ function EventCard({ event, actor, profiles, circle, userId, now, onOpenRecap }:
         </View>
 
         {failure ? (
-          <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">
+          <AppText variant="small" tone="danger" accessibilityRole="alert">
             {messageOf(failure, 'That did not go through. Check your connection and try again.')}
           </AppText>
         ) : null}

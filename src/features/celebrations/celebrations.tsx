@@ -204,7 +204,7 @@ function MomentDialog({
                 label={profile.character_name}
               />
               <View style={styles.words}>
-                <AppText variant="label" center color={accents.sun.edge}>
+                <AppText variant="label" center tone="gold">
                   {moment.eyebrow.toUpperCase()}
                 </AppText>
                 <AppText variant="title" center accessibilityRole="header">

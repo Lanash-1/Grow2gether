@@ -14,7 +14,7 @@ import { describeSchedule, formatAmount } from '@/features/habits/schedule';
 import { useToday } from '@/features/habits/use-today';
 import { deviceTimezone } from '@/features/profile/api';
 import { messageOf } from '@/lib/errors';
-import { accents, border, palette, space, type AccentName } from '@/theme/tokens';
+import { accents, border, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 function summary(habit: MyHabit): string {
@@ -46,7 +46,7 @@ export default function HabitsScreen() {
         <Button label="New habit" />
       </Link>
 
-      {habits.isPending ? null : habits.isError ? (
+      {habits.isPending ? null : habits.isLoadingError ? (
         <Card>
           <View style={styles.problem}>
             <AppText variant="body" soft center>
@@ -96,7 +96,7 @@ export default function HabitsScreen() {
                 ARCHIVED
               </AppText>
               {problem ? (
-                <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">
+                <AppText variant="small" tone="danger" accessibilityRole="alert">
                   {problem}
                 </AppText>
               ) : null}

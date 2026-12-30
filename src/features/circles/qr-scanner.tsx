@@ -4,7 +4,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { border, palette, radius, space } from '@/theme/tokens';
+import { border, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 import { inviteCodeFromScan } from './invite';
@@ -61,7 +61,7 @@ export function QrScanner({ onCode }: QrScannerProps) {
         variant="body"
         center
         soft={!unrecognised}
-        color={unrecognised ? palette.coralDeep : undefined}>
+        tone={unrecognised ? 'danger' : undefined}>
         {unrecognised
           ? 'That QR code is not a Grow2gether invite.'
           : 'Point the camera at the QR code on your friend\'s invite screen.'}

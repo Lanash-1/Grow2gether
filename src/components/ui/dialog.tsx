@@ -38,14 +38,16 @@ export function Dialog({
       <Pressable style={styles.backdrop} onPress={busy ? undefined : onCancel} accessible={false}>
         {/* Presses inside the card must not close the dialog. */}
         <Pressable style={styles.holder} onPress={() => {}} accessible={false}>
-          <Card accessibilityRole="alert">
+          <Card accessibilityRole="alert" accessibilityViewIsModal>
             <View style={styles.content}>
-              <AppText variant="heading">{title}</AppText>
+              <AppText variant="heading" accessibilityRole="header">
+                {title}
+              </AppText>
               <AppText variant="body" soft>
                 {body}
               </AppText>
               {error ? (
-                <AppText variant="small" color="#D94848" accessibilityRole="alert">
+                <AppText variant="small" tone="danger" accessibilityRole="alert">
                   {error}
                 </AppText>
               ) : null}

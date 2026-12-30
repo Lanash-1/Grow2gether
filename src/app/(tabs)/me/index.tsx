@@ -1,4 +1,5 @@
 import { Link } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Character } from '@/characters/character';
@@ -6,9 +7,11 @@ import type { CharacterKind } from '@/characters/types';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { Screen } from '@/components/ui/screen';
 import { signOut } from '@/features/auth/actions';
 import { useUserId } from '@/features/auth/session';
+import { useHeldCheckIns } from '@/features/habits/api';
 import { useMyProfile } from '@/features/profile/api';
 import { LevelMeter } from '@/features/profile/level-meter';
 import { space, type AccentName } from '@/theme/tokens';
@@ -16,8 +19,13 @@ import { space, type AccentName } from '@/theme/tokens';
 export default function MeScreen() {
   const userId = useUserId();
   const { data: profile } = useMyProfile(userId);
+  // Check-ins made without a connection and not sent yet. Signing out drops them.
+  const held = useHeldCheckIns();
+  const [asking, setAsking] = useState(false);
 
   if (!profile) return <Screen title="Me" />;
+
+  const leave = () => signOut().catch(() => {});
 
   return (
     <Screen title="Me" subtitle="Your buddy, your level and your settings.">
@@ -60,8 +68,35 @@ export default function MeScreen() {
             <Button label="Character gallery" tone="sky" />
           </Link>
         ) : null}
-        <Button label="Sign out" tone="plain" onPress={() => signOut().catch(() => {})} />
+        <Button
+          label="Sign out"
+          tone="plain"
+          onPress={() => (held > 0 ? setAsking(true) : leave())}
+        />
       </View>
+
+      <View style={styles.actions}>
+        <Link href="/privacy" asChild>
+          <Button label="Privacy" tone="plain" />
+        </Link>
+        <Link href="/delete-account" asChild>
+          <Button label="Delete account" tone="plain" />
+        </Link>
+      </View>
+
+      <Dialog
+        visible={asking}
+        title="Sign out before they are sent?"
+        body={
+          held === 1
+            ? '1 check-in change is still waiting for a connection. Signing out now loses it.'
+            : `${held} check-in changes are still waiting for a connection. Signing out loses them.`
+        }
+        confirmLabel="Sign out anyway"
+        tone="coral"
+        onConfirm={leave}
+        onCancel={() => setAsking(false)}
+      />
     </Screen>
   );
 }

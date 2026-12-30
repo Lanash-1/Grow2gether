@@ -20,7 +20,8 @@ import {
 } from '@/features/circles/invite';
 import { useMyProfile } from '@/features/profile/api';
 import { messageOf } from '@/lib/errors';
-import { palette, space } from '@/theme/tokens';
+import { usePageTitle } from '@/lib/page-title';
+import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 const MAX_MEMBERS = 12;
@@ -34,6 +35,7 @@ const ANDROID_APP_URL = process.env.EXPO_PUBLIC_ANDROID_APP_URL;
  */
 export default function JoinByLinkScreen() {
   const theme = useTheme();
+  usePageTitle('Join a circle');
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ code: string }>();
@@ -179,7 +181,7 @@ export default function JoinByLinkScreen() {
               else.
             </AppText>
             {joinCircle.isError ? (
-              <AppText variant="small" center color={palette.coralDeep} accessibilityRole="alert">
+              <AppText variant="small" center tone="danger" accessibilityRole="alert">
                 {messageOf(joinCircle.error)}
               </AppText>
             ) : null}

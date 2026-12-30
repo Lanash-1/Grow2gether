@@ -34,7 +34,7 @@ export default function XpScreen() {
         </Card>
       ) : null}
 
-      {history.isError ? (
+      {history.isLoadingError ? (
         <Card>
           <View style={styles.rows}>
             <AppText variant="body" soft center>

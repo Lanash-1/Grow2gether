@@ -44,7 +44,7 @@ export default function GoalsScreen() {
           />
         </Link>
       }>
-      {goals.isPending ? null : goals.isError ? (
+      {goals.isPending ? null : goals.isLoadingError ? (
         <Card>
           <View style={styles.problem}>
             <AppText variant="body" soft center>
