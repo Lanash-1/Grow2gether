@@ -29,12 +29,16 @@ const base = {
 
 let ana, ben, cy, dee, eve, circle, solo, run;
 
-/** A person's inbox, oldest first. */
+/**
+ * A person's inbox, oldest first. Without the news that people joined the
+ * circle in `before`, which alerts.test.mjs covers.
+ */
 const inbox = (user) =>
   ok(
     user.client
       .from('notifications')
       .select('id, type, title, body, actor_id, circle_id, habit_id, nudge_id, read_at, push_state, push_note')
+      .neq('type', 'member_joined')
       .order('created_at'),
   );
 

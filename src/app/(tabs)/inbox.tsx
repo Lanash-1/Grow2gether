@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Bell } from 'lucide-react-native';
+import { AlarmClock, Bell, Flame, ListChecks, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -15,16 +15,23 @@ import { useCheckIn, useMyHabits, type HabitWithProgress } from '@/features/habi
 import { statusOn } from '@/features/habits/schedule';
 import { useToday } from '@/features/habits/use-today';
 import { useInbox, useMarkInboxRead, type InboxItem } from '@/features/notifications/api';
-import { linkFor } from '@/features/notifications/links';
+import { isAboutOwnHabits, linkFor } from '@/features/notifications/links';
 import { usePushStatus, useTurnOnPush } from '@/features/notifications/push';
 import { useReplyToNudge } from '@/features/nudges/api';
 import { deviceTimezone, useMyProfile } from '@/features/profile/api';
-import type { LocalDate } from '@/lib/dates';
+import { localDateIn, type LocalDate } from '@/lib/dates';
 import { messageOf } from '@/lib/errors';
 import { timeAgo } from '@/lib/time-ago';
 import { useNow } from '@/lib/use-now';
 import { border, palette, space, type AccentName } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+
+/** The picture for the app's own alerts, which come from no one. */
+const ICONS: Record<string, LucideIcon> = {
+  reminder: AlarmClock,
+  end_of_day: ListChecks,
+  streak_at_risk: Flame,
+};
 
 export default function InboxScreen() {
   const theme = useTheme();
@@ -90,7 +97,7 @@ export default function InboxScreen() {
           tone="coral"
           icon={<Bell size={30} color={theme.onAccent} strokeWidth={2.5} />}
           title="Nothing new"
-          body="When someone nudges you or reacts to a check-in, it lands here."
+          body="Reminders, nudges and reactions to your check-ins land here."
         />
       ) : (
         <View style={styles.list}>
@@ -126,6 +133,7 @@ function InboxRow({ item, fresh, now, timezone, today, habit }: InboxRowProps) {
   const theme = useTheme();
   const router = useRouter();
   const link = linkFor(item);
+  const Icon = ICONS[item.type] ?? Bell;
 
   return (
     <Card>
@@ -150,7 +158,7 @@ function InboxRow({ item, fresh, now, timezone, today, habit }: InboxRowProps) {
                     styles.icon,
                     { borderColor: theme.outline, backgroundColor: theme.surfaceAlt },
                   ]}>
-                  <Bell size={20} color={theme.text} strokeWidth={2.5} />
+                  <Icon size={20} color={theme.text} strokeWidth={2.5} />
                 </View>
               )}
               <View style={styles.text}>
@@ -171,31 +179,42 @@ function InboxRow({ item, fresh, now, timezone, today, habit }: InboxRowProps) {
           )}
         </Pressable>
 
-        {item.type === 'nudge' && item.nudge ? (
-          <NudgeActions nudge={item.nudge} habit={habit} today={today} />
+        {isAboutOwnHabits(item.type) && habit ? (
+          <HabitActions
+            habit={habit}
+            nudge={item.nudge}
+            // A nudge names its day; an alert is about the day it was sent.
+            date={item.nudge?.local_date ?? localDateIn(timezone, new Date(item.created_at))}
+            today={today}
+          />
         ) : null}
       </View>
     </Card>
   );
 }
 
-/** What the person can do about a nudge: finish the habit, or say they are on it. */
-function NudgeActions({
-  nudge,
+/**
+ * What the person can do about a habit they were told is open: finish it or,
+ * if a friend nudged them, say they are on it.
+ */
+function HabitActions({
   habit,
+  nudge,
+  date,
   today,
 }: {
-  nudge: NonNullable<InboxItem['nudge']>;
-  habit: HabitWithProgress | undefined;
+  habit: HabitWithProgress;
+  nudge: InboxItem['nudge'];
+  /** The day the notification is about. */
+  date: LocalDate;
   today: LocalDate;
 }) {
   const router = useRouter();
   const reply = useReplyToNudge();
   const checkIn = useCheckIn(today);
 
-  // A nudge is about one day. Once that day is over, or the habit is done or
-  // gone, there is nothing left to do about it.
-  if (!habit || nudge.local_date !== today) return null;
+  // Once that day is over there is nothing left to do about it.
+  if (date !== today) return null;
   if (!statusOn(habit, habit.checkins, today).due) {
     return (
       <AppText variant="label" color={palette.leafDeep}>
@@ -217,12 +236,14 @@ function NudgeActions({
             else checkIn.mutate({ habit, date: today });
           }}
         />
-        <Button
-          label={nudge.replied_at ? 'You said: On it' : reply.isPending ? 'Sending...' : 'On it'}
-          tone="plain"
-          disabled={!!nudge.replied_at || reply.isPending}
-          onPress={() => reply.mutate(nudge.id)}
-        />
+        {nudge ? (
+          <Button
+            label={nudge.replied_at ? 'You said: On it' : reply.isPending ? 'Sending...' : 'On it'}
+            tone="plain"
+            disabled={!!nudge.replied_at || reply.isPending}
+            onPress={() => reply.mutate(nudge.id)}
+          />
+        ) : null}
       </View>
       {failure ? (
         <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">

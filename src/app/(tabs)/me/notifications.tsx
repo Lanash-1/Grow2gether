@@ -29,12 +29,47 @@ const DEVICE: Record<PushStatus, string> = {
     'Push notifications are not available on this device yet. Your inbox still shows everything.',
 };
 
-/** The switches on this screen, each covering one or more kinds of notification. */
-const GROUPS = [
+/** A switch on this screen, covering one or more kinds of notification. */
+type Group = { label: string; description: string; types: string[] };
+
+const REMINDERS: Group = {
+  label: 'Habit reminders',
+  description: 'At the times you set on a habit, while it is still open.',
+  types: ['reminder'],
+};
+
+const END_OF_DAY: Group = {
+  label: 'End-of-day summary',
+  description: 'One message listing what is still open.',
+  types: ['end_of_day'],
+};
+
+const AT_RISK: Group = {
+  label: 'Streaks at risk',
+  description: 'At 22:00, when a streak of three or more ends unless today is done.',
+  types: ['streak_at_risk'],
+};
+
+const FROM_CIRCLES: Group[] = [
   {
     label: 'Nudges',
     description: 'When someone nudges you, or answers your nudge.',
     types: ['nudge', 'nudge_reply'],
+  },
+  {
+    label: 'Reactions and comments',
+    description: 'When someone responds to something you posted.',
+    types: ['reaction', 'comment'],
+  },
+  {
+    label: 'Milestones',
+    description: 'When someone in your circles reaches a streak milestone.',
+    types: ['friend_milestone'],
+  },
+  {
+    label: 'New members',
+    description: 'When someone joins one of your circles.',
+    types: ['member_joined'],
   },
 ];
 
@@ -51,16 +86,28 @@ export default function NotificationSettingsScreen() {
 
   const failure = update.error ?? setMuted.error;
 
-  function setGroup(types: string[], on: boolean) {
-    if (!settings) return;
-    const others = settings.muted_types.filter((type) => !types.includes(type));
-    update.mutate({ mutedTypes: on ? others : [...others, ...types] });
+  const muted = settings.muted_types;
+  const isOn = (group: Group) => !group.types.some((type) => muted.includes(type));
+
+  function toggle(group: Group) {
+    return (
+      <ToggleRow
+        key={group.label}
+        label={group.label}
+        description={group.description}
+        value={isOn(group)}
+        onChange={(on) => {
+          const others = muted.filter((type) => !group.types.includes(type));
+          update.mutate({ mutedTypes: on ? others : [...others, ...group.types] });
+        }}
+      />
+    );
   }
 
   return (
     <Screen
       title="Notifications"
-      subtitle="Choose what is pushed to you. Everything still lands in your inbox."
+      subtitle="Choose what you hear about, and when."
       back="/me">
       {failure ? (
         <AppText variant="small" color={palette.coralDeep} accessibilityRole="alert">
@@ -97,18 +144,43 @@ export default function NotificationSettingsScreen() {
 
       <Card>
         <View style={styles.section}>
-          <AppText variant="heading" accessibilityRole="header">
-            Push notifications
-          </AppText>
-          {GROUPS.map((group) => (
-            <ToggleRow
-              key={group.label}
-              label={group.label}
-              description={group.description}
-              value={!group.types.some((type) => settings.muted_types.includes(type))}
-              onChange={(on) => setGroup(group.types, on)}
-            />
-          ))}
+          <View style={styles.heading}>
+            <AppText variant="heading" accessibilityRole="header">
+              Your habits
+            </AppText>
+            <AppText variant="small" soft>
+              Switched off, these are not sent at all.
+            </AppText>
+          </View>
+          {toggle(REMINDERS)}
+          {toggle(END_OF_DAY)}
+          {isOn(END_OF_DAY) ? (
+            <View style={styles.times}>
+              <TimeField
+                key={`day-${settings.end_of_day_time}`}
+                label="Send it at"
+                stored={settings.end_of_day_time}
+                placeholder="e.g. 20:00"
+                onChange={(time) => update.mutate({ endOfDayTime: time })}
+              />
+              <View style={styles.time} />
+            </View>
+          ) : null}
+          {toggle(AT_RISK)}
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          <View style={styles.heading}>
+            <AppText variant="heading" accessibilityRole="header">
+              Your circles
+            </AppText>
+            <AppText variant="small" soft>
+              Switched off, these still land in your inbox.
+            </AppText>
+          </View>
+          {FROM_CIRCLES.map(toggle)}
         </View>
       </Card>
 
@@ -176,11 +248,13 @@ export default function NotificationSettingsScreen() {
 function TimeField({
   label,
   stored,
+  placeholder = 'e.g. 22:30',
   onChange,
 }: {
   label: string;
   /** The saved time, as `HH:MM:SS`. */
   stored: string;
+  placeholder?: string;
   onChange: (time: string) => void;
 }) {
   const [text, setText] = useState(clockTime(stored));
@@ -205,7 +279,7 @@ function TimeField({
         }}
         onBlur={save}
         onSubmitEditing={save}
-        placeholder="e.g. 22:30"
+        placeholder={placeholder}
         keyboardType="numbers-and-punctuation"
         returnKeyType="done"
         maxLength={5}

@@ -176,12 +176,12 @@ All notifications are scheduled and sent by the server, so a habit completed on 
 | Notification | Trigger | Default |
 |---|---|---|
 | Habit reminder | The reminder time set on the habit, if it is still pending | On |
-| End-of-day pending | 20:00 local, if anything is pending. One message listing the habits | On |
-| Streak at risk | 22:00 local, for a pending habit with a streak of 3 or more | On |
+| End-of-day pending | 20:00 local (the person can move it), if anything is pending. One message listing the habits | On |
+| Streak at risk | 22:00 local, for pending habits with a streak of 3 or more. One message | On |
 | Nudge | A member nudges you | On |
 | Last one pending | Everyone else in a challenge has finished today | On |
-| Friend milestone | A circle member hits a streak milestone or achieves a goal | On |
-| Reaction or comment | Someone responds to your event | On |
+| Friend milestone | A circle member hits a streak milestone or achieves a goal. Once per person, even when the habit is shared with two circles they are both in | On |
+| Reaction or comment | Someone responds to your event. A reaction notifies once per person per post, however often it is changed | On |
 | Chat | New messages in a circle, batched | On, mutable per circle |
 | Weekly recap | Monday 08:00, circle timezone | On |
 | Member joined | Someone joins your circle | On |
@@ -191,6 +191,8 @@ Rules:
 - Pushes about other people's activity (reactions, comments, milestones, joins) are capped at five per day; the rest land in the inbox only. Nudges are not counted.
 - Every type can be switched off individually, and a circle can be muted. What is switched off or muted still reaches the inbox, except alerts about a person's own habits, which are not written at all.
 - A push that could not be sent within ten minutes is dropped rather than delivered late.
+- An N-per-week habit is open every day until its week is met, so its reminders keep coming. It counts as pending for the end-of-day and streak-at-risk alerts only once every day left in the week is needed to reach the target.
+- Opening a notification about a person's own habits leads to Today; one about a post leads to that circle's feed.
 
 Channels:
 - **Android:** Firebase Cloud Messaging, sent directly by our dispatcher. Expo's push service is not used, because it needs an Expo account and the app is built locally.
@@ -253,10 +255,11 @@ FCM (Android)        Web Push (browsers)
 
 | Job | Frequency | Does |
 |---|---|---|
-| `enqueue_due_reminders` | Every minute | Finds reminders due now for habits still pending |
-| `enqueue_daily_alerts` | Every 15 minutes | End-of-day and streak-at-risk alerts, by each person's local time |
-| `reconcile_streaks` | Hourly | Closes out the day for people whose local midnight has passed |
-| `generate_recaps` | Hourly | Builds recaps for circles reaching Monday 08:00 |
+| `send-due-alerts` | Every minute | Reminders, end-of-day and streak-at-risk alerts whose moment has passed since the last run, by each person's local time. After an outage it reaches back at most 15 minutes |
+| `retry-pending-pushes` | Every minute | Calls the dispatcher again while any push waits |
+| `post-ended-streaks` | Hourly | Posts streaks that can no longer be saved to the feed |
+| `trim-job-history` | Daily | Deletes the scheduler's run history older than three days |
+| `generate_recaps` (stage 11) | Hourly | Builds recaps for circles reaching Monday 08:00 |
 
 ### Data model
 
@@ -421,6 +424,9 @@ These were filled in to complete the plan and are easy to change now:
 - Comments are limited to 500 characters.
 - Nudges are limited to 140 characters and are not counted in the daily cap on social pushes.
 - Android pushes are sent straight to Firebase Cloud Messaging rather than through Expo's push service.
+- The streak-at-risk alert is fixed at 22:00; only the end-of-day time can be moved.
+- A comment notifies the person whose post it is on, not others who commented.
+- Reminders, the end-of-day summary and the streak-at-risk alert are not written to the inbox at all when switched off; everything else still lands there.
 - Chat is text only.
 - All reminders are sent by the server rather than scheduled on the device.
 - English only.

@@ -39,14 +39,17 @@ type Pending = { action: 'remove' | 'transfer'; member: CircleMember };
 
 export default function CircleScreen() {
   const theme = useTheme();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `view=feed` opens on the feed: where a notification about a post leads.
+  const { id, view: opening } = useLocalSearchParams<{ id: string; view?: string }>();
   const userId = useUserId();
   const { circle, isPending } = useCircle(id);
 
   const removeMember = useRemoveMember();
   const transferOwnership = useTransferOwnership();
   const shared = useSharedHabits(useToday(deviceTimezone()));
-  const [view, setView] = useState<'board' | 'feed' | 'members'>('board');
+  const [view, setView] = useState<'board' | 'feed' | 'members'>(
+    opening === 'feed' ? 'feed' : 'board',
+  );
   const [menuFor, setMenuFor] = useState<CircleMember | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
 
