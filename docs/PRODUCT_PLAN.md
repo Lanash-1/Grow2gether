@@ -232,7 +232,7 @@ Expo Push → FCM (Android)        Web Push (browsers)
 ```
 
 ### Client
-- Expo on the current stable SDK, TypeScript in strict mode, Expo Router for navigation and deep links.
+- Expo SDK 58, TypeScript in strict mode, Expo Router for navigation and deep links.
 - TanStack Query for server state, with realtime events invalidating queries. Check-ins are optimistic and queued when offline.
 - Zustand for local UI state; react-hook-form and zod for forms.
 - Styling with our own design tokens and StyleSheet. No UI kit, because the look is custom.
@@ -293,8 +293,8 @@ Expo Push → FCM (Android)        Web Push (browsers)
 ## 7. Repository layout
 
 ```
-app/                 Expo Router routes
 src/
+  app/               Expo Router routes
   features/          today, habits, goals, circles, feed, chat, nudges, profile
   characters/        vector characters and mood animations
   components/        shared UI
