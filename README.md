@@ -18,7 +18,17 @@ npm run web                  # web app at http://localhost:8081
 npm run android              # Android, on a connected device or emulator
 ```
 
-The Android app needs a development build; it does not run in Expo Go.
+The Android app needs a development build; it does not run in Expo Go. Building it locally needs JDK 17 and the Android SDK:
+
+```sh
+export ANDROID_HOME=$HOME/Library/Android/sdk
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+npm run android
+```
+
+The first launch on Android 16 or later asks for the nearby-devices permission. The debug build needs it to reach the dev server on your computer.
+
+In development, the character gallery is at `/dev/characters`.
 
 ## Checks
 
@@ -31,6 +41,7 @@ npm run lint
 
 ```
 src/app/          routes (Expo Router)
+src/characters/   animated characters and moods
 src/components/   shared UI
 src/theme/        design tokens
 src/lib/          Supabase client, query setup

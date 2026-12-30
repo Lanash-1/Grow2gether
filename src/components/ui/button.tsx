@@ -42,7 +42,7 @@ export function Button({
   const textColor = tone === 'plain' ? theme.text : theme.onAccent;
 
   const faceStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: sunk.value * border.edge }],
+    transform: [{ translateY: sunk.get() * border.edge }],
   }));
 
   return (
@@ -52,11 +52,11 @@ export function Button({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPressIn={(e) => {
-        sunk.value = withTiming(1, { duration: PRESS_MS });
+        sunk.set(withTiming(1, { duration: PRESS_MS }));
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        sunk.value = withTiming(0, { duration: PRESS_MS });
+        sunk.set(withTiming(0, { duration: PRESS_MS }));
         onPressOut?.(e);
       }}
       style={[styles.root, block && styles.block, disabled && styles.disabled]}>
