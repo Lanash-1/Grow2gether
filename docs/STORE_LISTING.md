@@ -45,13 +45,15 @@ Habits stick when someone is watching. Grow2gether puts you and a few people you
 
 In `store/`: `feature-graphic.png` (1024 x 500) and phone screenshots (1242 x 2208, the 9:16 Play asks for). The app icon is `public/icons/icon-512.png`.
 
+AI asset declaration: the app icon and the feature graphic are labelled as created using AI (they were drawn in code by an AI assistant). The screenshots are captures of the app and are not labelled.
+
 ## App content declarations
 
 | Question | Answer |
 |---|---|
 | Ads | No ads |
 | App access | All functionality needs a Google sign-in; no special access to provide beyond a tester's own Google account |
-| Content rating | Questionnaire: users can interact and share text and photos within private groups; no public content |
+| Content rating | Category: all other app types. No ratings-relevant content in the app itself. People can exchange text and photos; shared content is the main content of the app; nothing is shared publicly; there is no blocking, reporting or chat moderation; interactions are limited to invited friends. No online content from the developer, no age-restricted products, location sharing, purchases, rewards, browser, news or education. Result: 12+ / Teen |
 | Target audience | 13 and over |
 | News app, health app, financial features, government app | No |
 | Account deletion address | https://lanash-1.github.io/Grow2gether/delete-account |
@@ -77,6 +79,6 @@ The camera is used for check-in photos and for scanning invite codes; a scanned 
 
 ## Closed testing
 
-- Track: Closed testing, with the circle's Google accounts as testers.
+- Track: Closed testing (Alpha), available in India, with the circle's Google accounts as testers.
 - A personal developer account created after 13 November 2023 needs 12 testers opted in for 14 days in a row before it can apply for production access.
 - Release notes for the first build: "First test build of Grow2gether."
