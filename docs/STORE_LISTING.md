@@ -8,9 +8,10 @@ Text and answers for the Play Console, written to match what the app does. Chang
 |---|---|
 | App name | Grow2gether |
 | Short description (80) | Build habits with friends who nudge you, cheer you on and won't let you skip. |
-| Category | Health & Fitness |
+| Category | Productivity |
 | Tags | Habit tracker, Productivity, Self-improvement |
 | Contact email | the address in `EXPO_PUBLIC_CONTACT_EMAIL` |
+| Website | https://lanash-1.github.io/Grow2gether |
 | Privacy policy | https://lanash-1.github.io/Grow2gether/privacy |
 
 ### Full description
@@ -42,7 +43,7 @@ Habits stick when someone is watching. Grow2gether puts you and a few people you
 
 ## Graphics
 
-In `store/`: `feature-graphic.png` (1024 x 500) and phone screenshots (1080 x 2160). The app icon is `public/icons/icon-512.png`.
+In `store/`: `feature-graphic.png` (1024 x 500) and phone screenshots (1242 x 2208, the 9:16 Play asks for). The app icon is `public/icons/icon-512.png`.
 
 ## App content declarations
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Frames phone screenshots for the Play Store listing.
 
-Play refuses screenshots more than twice as tall as they are wide, which a
-modern phone's are. This sets each one on the app's yellow, in a picture
-exactly twice as tall as wide, and writes them to store/ in name order:
+Play wants phone screenshots at 9:16, and a modern phone's are taller than
+that. This sets each one on the app's yellow, in a picture of exactly that
+shape, and writes them to store/ in name order:
 
     adb exec-out screencap -p > shots/1-today.png      # and so on
     python3 scripts/frame-store-screenshots.py shots
@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-WIDTH, HEIGHT = 1242, 2484
+WIDTH, HEIGHT = 1242, 2208
 
 
 def main() -> None:
